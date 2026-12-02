@@ -31,6 +31,7 @@ The engine is embedded in the package. There is no WASM file to stage, no CDN, a
 | `muted` | `boolean` | Start without sound. Default on. See [Audio](/authoring/audio). |
 | `resolution` | `"display"`, `"document"` or a number | Render at the canvas's displayed size (default), at the document's own size, or at a fixed scale. |
 | `maxPixelRatio` | `number` | The highest device pixel ratio `"display"` renders at. Default `2`. See [Resolution](#resolution). |
+| `adaptiveResolution` | `boolean` | Lower `"display"` resolution while the page can't keep up. Default `true`. See [Resolution](#resolution). |
 | `pauseWhenOffscreen` | `boolean` | Stop drawing while the canvas is out of view. Default on. |
 | `releaseWhenOffscreen` | `boolean` | Free the player's GPU memory while the canvas is far out of view. Default on; needs `pauseWhenOffscreen`. See [Many players on one page](#many-players-on-one-page). |
 | `onFrame` | `(stats) => void` | Called after each frame the player draws, with its timings and draw counts. See [Frame timings](#frame-timings). |
@@ -121,12 +122,18 @@ The GPU's share isn't included; on a weak GPU a frame can be cheap here and stil
 
 ## Resolution
 
-`resolution: "display"` renders to the canvas's CSS size times the device pixel ratio, capped at the document's size. `"document"` always renders at the document's size, which per-pixel effects such as dithering may want. A number is a fixed multiplier.
+`resolution: "display"` renders to the canvas's CSS size times the device pixel ratio, and follows the canvas as it resizes. `"document"` always renders at the document's size, which per-pixel effects such as dithering may want. A number is a fixed multiplier.
 
 With `"display"`, the device pixel ratio is capped at `maxPixelRatio`, which defaults to `2`. On a 3× phone this renders, and holds in memory, less than half the pixels, with no visible difference for typical animations. Raise it for documents with fine text or hairlines that must be sharp on 3× screens, or pass `Infinity` to remove the cap:
 
 ```ts
 const player = await createPlayer({ canvas, document, maxPixelRatio: 3 });
+```
+
+While the page can't keep up, `"display"` lowers its resolution, never below half (or the document's own size, if that is less), and raises it again once it can. A document shown larger than its own size is drawn past that size only while the page keeps up. Pass `adaptiveResolution: false` to keep the full resolution whatever the frame rate:
+
+```ts
+const player = await createPlayer({ canvas, document, adaptiveResolution: false });
 ```
 
 If the canvas is sized by its CSS width alone, the player keeps its height at the document's aspect ratio by setting the canvas's `aspect-ratio`, unless your CSS already sets one. A canvas you size with both width and height is left as it is.
