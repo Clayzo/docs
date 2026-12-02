@@ -130,7 +130,7 @@ With `"display"`, the device pixel ratio is capped at `maxPixelRatio`, which def
 const player = await createPlayer({ canvas, document, maxPixelRatio: 3 });
 ```
 
-While the page can't keep up, `"display"` lowers its resolution, never below half, and raises it again once it can. A document shown larger than its own size is drawn past that size only while the page keeps up. Pass `adaptiveResolution: false` to keep the full resolution whatever the frame rate:
+While the page can't keep up, `"display"` lowers its resolution, never below half (or the document's own size, if that is less), and raises it again once it can. A document shown larger than its own size is drawn past that size only while the page keeps up. Pass `adaptiveResolution: false` to keep the full resolution whatever the frame rate:
 
 ```ts
 const player = await createPlayer({ canvas, document, adaptiveResolution: false });
