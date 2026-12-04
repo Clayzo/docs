@@ -27,6 +27,7 @@
             "pages": [
               "authoring/agents",
               "authoring/documents",
+              "authoring/3d-scenes",
               "authoring/interactivity",
               "authoring/fonts-and-assets",
               "authoring/audio",
