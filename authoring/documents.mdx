@@ -165,7 +165,7 @@ Colours are `{ r, g, b, a }` with channels from 0 to 1, not 0 to 255.
 | `image` | An image asset fitted into a box |
 | `audio` | Nothing; plays an audio asset in step with the timeline. See [Audio](/authoring/audio) |
 | `group` | Children, drawn in order, sharing a transform; `isolation: true` fades overlapping children as one |
-| `matte` | Uses one node's alpha or luminance to cut another (CanvasKit player only) |
+| `matte` | Uses one node's alpha or luminance to cut another |
 | `effect` | Applies an effect to its `inputId` node, which must not be a root node |
 | `camera` | A 2.5D camera for depth and parallax |
 | `null` | An invisible transform to parent other nodes to |
@@ -177,7 +177,9 @@ Every node has the same base fields: `id`, `name`, `visible`, `inTick`, `outTick
 
 An `effect` node names its effect and a `parameters` array, matched by name. Available effects:
 
-`blur`, `drop-shadow`, `depth-blur`, `color-matrix`, `brightness-contrast`, `glass`, `refraction`, `dithering`, `duotone`, `pixelation`, `mesh-gradient` and `custom-sksl` for a shader you write.
+`blur`, `drop-shadow`, `depth-blur`, `color-matrix`, `brightness-contrast`, `glass`, `refraction`, `displacement-map`, `dithering`, `duotone`, `pixelation`, `mesh-gradient` and `custom-sksl` for a shader you write.
+
+`displacement-map` takes a second input, `mapInputId`. Each pixel of the art reads from an offset set by the map's colour, as SVG's `feDisplacementMap` does; mid-grey leaves it in place. `clayzo import-svg` uses it for refraction and labels wrapped around curved surfaces.
 
 Effects chain: an effect's `inputId` may be another effect. `glass` and `refraction` read what is already drawn beneath them, so they must come later in `rootNodeIds` than what they refract. `number` and `point` parameters need `minimum` and `maximum`. A parameter name that doesn't match is not an error; the effect uses its default. The authoring skill carries the full parameter table for every effect.
 

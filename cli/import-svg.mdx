@@ -1,0 +1,65 @@
+---
+title: "import-svg"
+description: "Turn any SVG into a live, animatable document."
+---
+
+```text
+clayzo import-svg <file.svg> [output.json|.clayzo] [--duration <seconds>] [--no-fonts] [--force]
+```
+
+Imports any SVG as an animatable Clayzo document, or as a `.clayzo` bundle if the output ends in `.clayzo`. Logos and icons, Figma and Illustrator exports, and Nano Banana 3 layered SVGs from `clayzo image generate --layers` all work (see [layered SVGs](/authoring/images#layered-svgs)). Vectors, gradients, clip paths, images and text all arrive as live, animatable nodes. Text is editable, in its web font. Masks are mattes and glass and label warps are displacement effects, so they keep working as the artwork moves.
+
+| Option | Description |
+| --- | --- |
+| `--duration <sec>` | Length of the timeline in seconds. Default 3. |
+| `--no-fonts` | Don't fetch the Google Fonts imported by `@import` in the SVG. |
+| `--force` | Overwrite the output file if it already exists. |
+
+## Examples
+
+A logo to a document:
+
+```bash
+clayzo import-svg brand/logo.svg animations/logo.json
+```
+
+A layered SVG to a self-contained bundle, with a longer timeline:
+
+```bash
+clayzo import-svg assets/nocturne.svg animations/nocturne.clayzo --duration 6
+```
+
+## Output
+
+JSON with the output path, the assets directory it was written with, and a `summary` of what was imported: the canvas size, `objects`, `textGroups`, `masks`, `displacementFilters` and `fontsImported`. Anything that couldn't be reproduced appears in `warnings`; the rest of the SVG still imports.
+
+```json
+{"command":"import-svg","format":"json","output":"/project/animations/nocturne.json","assets":7,"summary":{"width":1408,"height":792,"objects":["bottle"],"textGroups":["title-nocturne","label-paris"],"masks":["mask-bottle-aperture","mask-outside-bottle","mask-plinth-surface"],"displacementFilters":["crystal-refract-warp","engraved-crystal-warp"],"objectBindings":{"bottle":{"objectNodeId":"object-bottle","matteNodeIds":["matte-bottle-aperture","matte-outside-bottle"],"mapNodeIds":["map-crystal-refract-warp","map-engraved-crystal-warp"],"labelNodeIds":["label-paris"]}}},"warnings":[]}
+```
+
+## Move an imported object
+
+In a layered SVG, an object's masks, refraction maps and labels are separate nodes. The `summary.objectBindings` object tells you which nodes move with each object. To move or animate one, use the `@clayzo/animation/authoring` helpers so all of its nodes move together. `readImportedObjectBindings` gives you the same bindings from a saved document.
+
+```ts
+import { readFile, writeFile } from "node:fs/promises";
+import { animateImportedObject, readImportedObjectBindings, translateImportedObject } from "@clayzo/animation/authoring";
+
+const document = JSON.parse(await readFile("animations/nocturne.json", "utf8"));
+const bindings = readImportedObjectBindings(document);
+
+// Move the bottle 120 units right, with its masks, maps and label.
+const moved = translateImportedObject(document, bindings.bottle!, 120, 0);
+
+// Or glide it from where it was imported over the first 480 ticks.
+const glide = animateImportedObject(document, bindings.bottle!, [
+  [0, { x: 0, y: 0 }],
+  [480, { x: 160, y: -20 }],
+]);
+
+await writeFile("animations/nocturne.json", JSON.stringify(glide, null, 2));
+```
+
+The keys of `animateImportedObject` are `[tick, { x, y }, ease?]` offsets from the imported position. All of an object's nodes need to have constant positions.
+
+Requires a sign in.
