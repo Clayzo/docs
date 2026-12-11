@@ -17,16 +17,99 @@ It prints the file, its width and height, the credits it cost and the balance le
 {"file":"/project/assets/marble.png","width":1376,"height":768,"mime":"image/png","bytes":1092051,"quality":"standard","size":"1K","aspect":"16:9","credits":7,"balance":43,"id":"j57dz4yx3r0jdq3mpvsa3rxsms8jbh03"}
 ```
 
-| Option | What it does |
+| Option | Description |
 | --- | --- |
 | `--out <file>` | Where to save it. The extension follows the image type that comes back, so read `file` from the output. |
-| `--quality <draft\|standard\|pro>` | Faster or more detailed. `standard` is the default; `draft` is 1K only. |
-| `--size <1K\|2K\|4K>` | About 1, 4 or 16 megapixels. Default `1K`. |
-| `--aspect <w:h>` | `1:1` (default), `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9` or `21:9`. |
-| `--ref <image>` | A PNG, JPEG or WebP to work from. Repeat for up to 3, 3 MB in total. |
+| `--quality <draft\|standard>` | `standard` (Nano Banana 3) is the default. `draft` is faster and 1K only. |
+| `--size <1K\|2K\|4K\|8K>` | About 1, 4, 16 or 64 megapixels. Default `1K`. |
+| `--aspect <w:h>` | `1:1` (default), `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9` or `21:9`. Standard also takes `1:4`, `4:1`, `1:8` and `8:1`. |
+| `--ref <image>` | A PNG, JPEG or WebP to work from. Repeat for up to 14 at standard or 3 at draft, 3 MB in total. |
 | `--force` | Replace the file if it exists. |
 
-Images come back with a background; there is no transparency. Mask or matte one in the document to cut it out.
+The `pro` quality is retired. Nano Banana 3 at `standard` replaces it, and a request for `pro` is made at `standard`.
+
+## Standard-only options
+
+| Option | Description |
+| --- | --- |
+| `--transparent` | A transparent background, saved as an RGBA PNG. Use it for cutouts, stickers and anything you'll place over other layers. `--background auto\|opaque\|transparent` sets it explicitly. |
+| `--search` | Grounds the image in Google Search, for real places, products and current events. Adds 3 credits. |
+| `--base <image> --mask <png>` | A masked edit. The model changes only where the mask is white and keeps the rest of the base image. The mask is a PNG: white where the image may change, black where it stays. Takes one base and one mask. |
+| `--layers` | An editable layered SVG instead of a flat image (see the next section). |
+
+A cutout for compositing over other layers:
+
+```bash
+clayzo image generate "a ceramic coffee cup, side view" --transparent --out assets/cup.png
+```
+
+A masked edit, replacing just the sky:
+
+```bash
+clayzo image generate "replace the sky with a pink sunset" --base assets/street.png --mask assets/sky-mask.png --out assets/street-sunset.png
+```
+
+## Upscale an image
+
+```bash
+clayzo image upscale <image> --out <file> --size 2K|4K|8K
+```
+
+Enlarges the image without changing it, at 2K, 4K or 8K (default `2K`). It takes no prompt. 8K needs a source of at least 2K.
+
+Generate small, then upscale the one you keep.
+
+```bash
+clayzo image upscale assets/marble.png --out assets/marble-4k.png --size 4K
+```
+
+## Layered SVGs
+
+`--layers` returns an SVG with a flattened `.preview.png` saved beside it. Sizes 1K, 2K or 4K. It can't be combined with `--search`.
+
+```bash
+clayzo image generate "a perfume bottle on black glass, the word NOCTURNE behind it" --layers --size 2K --out assets/nocturne.svg
+```
+
+Inside the SVG:
+
+- Each object is its own group.
+- Text stays live `<text>` in its web font.
+- Reflections and shadows are copies of the object.
+- Glass refraction and labels wrapped around curved surfaces are driven by maps the model drew, so changed words still bend through the glass.
+
+### Inspect a layered SVG
+
+`clayzo image layers <file.svg>` prints JSON listing every text (with a `ref` such as `title-nocturne/1`, its position, size and font), every object (its `name`, bounding `box`, and the masks, maps and labels that move with it) and any scene-wide masks.
+
+```json
+{"texts":[{"ref":"title-nocturne/1","text":"NOCTURNE","fontSize":182,"font":"Cinzel","box":{"x":97,"y":250,"width":1214,"height":245}}],"objects":[{"name":"bottle","box":{"x":572,"y":132,"width":264,"height":493},"masks":["mask-bottle-aperture","mask-outside-bottle"],"maps":["crystal-refract-warp","engraved-crystal-warp"],"labels":["label-paris/1"]}]}
+```
+
+### Edit a layered SVG
+
+`clayzo image edit <file.svg> --out <new.svg>` changes the SVG.
+
+| Option | Description |
+| --- | --- |
+| `--text <ref>=<words>` | New words for a text, by its `ref`. `\n` splits lines. The text shrinks to fit the old width unless you pass `--no-fit`. |
+| `--move <object>=<dx>,<dy>` | Moves an object with its masks, refraction maps, labels, reflection and shadow. |
+| `--move-text <ref>=<dx>,<dy>` | Moves one text. Whatever bends it, such as glass or a curved label, bends it where it lands. |
+| `--relight` | Relights the background around moved objects with Nano Banana 3. Spends credits. `--relight-prompt "<text>"` guides it. |
+| `--no-preview` | Skip drawing `.preview.png`. |
+| `--force` | Replace the output if it exists. |
+
+Repeat `--text`, `--move` and `--move-text` as needed. Without `--relight`, `layers` and `edit` run locally and cost nothing.
+
+```bash
+clayzo image edit assets/nocturne.svg --out assets/aurora.svg --text "title-nocturne/1=AURORA" --move bottle=120,0
+```
+
+### Animate a layered SVG
+
+`clayzo import-svg assets/nocturne.svg animations/nocturne.json` turns it into a live document. See [import-svg](/cli/import-svg).
+
+## Download again
 
 If a download is interrupted, fetch the same image again at no cost, for a day:
 
@@ -38,18 +121,19 @@ clayzo image download <id> --out assets/marble.png
 
 A credit is $0.01. Every workspace starts with 50, and credits never expire. You're only charged for an image that's delivered; one that fails or is refused costs nothing.
 
-| Quality | 1K | 2K | 4K |
-| --- | --- | --- | --- |
-| `draft` | 6 | – | – |
-| `standard` | 7 | 9 | 19 |
-| `pro` | 25 | 25 | 40 |
+| | 1K | 2K | 4K | 8K |
+| --- | --- | --- | --- | --- |
+| `draft` | 6 | – | – | – |
+| `standard` | 7 | 9 | 19 | 53 |
+| Upscale | – | 8 | 18 | 52 |
+| Layered SVG | 21 | 26 | 45 | – |
 
-A reference image can add a credit. See your balance and these prices with:
+`--search` adds 3 credits. Reference images can add a few credits. `clayzo credits` shows your balance and these prices:
 
 ```bash
 clayzo credits
 ```
 
-Buy credits, or turn on auto top-up, on the [Credits page](https://app.clayzo.com/dashboard/credits). When a workspace runs out, `clayzo image generate` exits with code `3` and `CLAYZO_CREDITS_REQUIRED`, with the link to add more.
+Buy credits, or turn on auto top-up, on the [Credits page](https://app.clayzo.com/dashboard/credits). When a workspace runs out, any `clayzo image` command that spends credits exits with code `3` and `CLAYZO_CREDITS_REQUIRED`, with the link to add more.
 
 Generating images needs [`clayzo login`](/cli/auth) or a CI token in `CLAYZO_TOKEN`.

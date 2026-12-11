@@ -16,8 +16,12 @@ clayzo <command> [input] [output] [options]
 | [`package`](/cli/package) | Build a portable `.clayzo` bundle | Yes |
 | [`export`](/cli/export) | Export MP4, MOV, GIF, WebM, WebP or a PNG sequence | Yes |
 | [`import-video`](/authoring/video#ready-a-clip) | Ready a video clip for a document | Yes |
-| [`image generate`](/authoring/images) | Generate an image for a document, paid with credits | Yes |
-| [`image download`](/authoring/images) | Download a generated image again | Yes |
+| [`import-svg`](/cli/import-svg) | Turn any SVG into a live, animatable document | Yes |
+| [`image generate`](/authoring/images) | Generate an image, a cutout or a layered SVG, paid with credits | Yes |
+| [`image upscale`](/authoring/images#upscale-an-image) | Enlarge an image to 2K, 4K or 8K, paid with credits | Yes |
+| [`image layers`](/authoring/images#inspect-a-layered-svg) | List a layered SVG's texts, objects, masks and maps | No |
+| [`image edit`](/authoring/images#edit-a-layered-svg) | Change a layered SVG's text or move its objects | No, except `--relight` |
+| [`image download`](/authoring/images#download-again) | Download a generated image again | Yes |
 | [`credits`](/authoring/images#credits) | Show the credit balance and image prices | Yes |
 | [`doctor`](/cli/doctor) | Show what's installed, sign in, and what is behind | No |
 | [`update`](/cli/doctor) | Update the CLI, the project's packages and the skills together | No |
