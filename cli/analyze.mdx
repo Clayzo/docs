@@ -1,0 +1,25 @@
+---
+title: "analyze"
+description: "Estimate the playback cost of a document or bundle on your machine."
+---
+
+```bash
+clayzo analyze animations/hero.json
+clayzo analyze hero.clayzo --json > analysis.json
+```
+
+The check runs locally. It doesn't sign you in, fetch remote assets, render frames or open a browser. Suggestions don't change your files or cause the command to fail.
+
+## Read the report
+
+Start with the largest objects and assets in the text report. Check the triangle counts, estimated memory use, asset sizes and shader warnings.
+
+For example, 100 copies of a sphere with `detail: 48` take an estimated 249,600 triangles to draw. Shadows can add another 249,600. Try reducing `detail` or setting `castShadow: false` on distant copies. Run the command again and compare the image at playback size.
+
+## Read the JSON output
+
+`--json` writes a single object to stdout. Check that `revision` matches the document you want to analyse.
+
+- `triangles` counts known geometry across compositions. It doesn't describe a single frame.
+- `suggestions` gives the location, evidence and recommended change for each finding.
+- `frameBudgetMs` is the target interval between frames at the document's frame rate. To measure actual playback, try the animation on the intended device.

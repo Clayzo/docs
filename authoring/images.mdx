@@ -24,6 +24,7 @@ It prints the file, its width and height, the credits it cost and the balance le
 | `--size <1K\|2K\|4K\|8K>` | About 1, 4, 16 or 64 megapixels. Default `1K`. |
 | `--aspect <w:h>` | `1:1` (default), `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9` or `21:9`. Standard also takes `1:4`, `4:1`, `1:8` and `8:1`. |
 | `--ref <image>` | A PNG, JPEG or WebP to work from. Repeat for up to 14 at standard or 3 at draft, 3 MB in total. |
+| `--depth` | Request a [depth map](#add-a-depth-map) for the result or, with `--layers`, its SVG preview. Supports sources up to 4K. The standard 1K depth pass costs extra. You keep the artwork if the depth pass fails. |
 | `--force` | Replace the file if it exists. |
 
 The `pro` quality is retired. Nano Banana 3 at `standard` replaces it, and a request for `pro` is made at `standard`.
@@ -108,6 +109,22 @@ clayzo image edit assets/nocturne.svg --out assets/aurora.svg --text "title-noct
 ### Animate a layered SVG
 
 `clayzo import-svg assets/nocturne.svg animations/nocturne.json` turns it into a live document. See [import-svg](/cli/import-svg).
+
+## Add a depth map
+
+For subtle parallax, use a depth map to move nearby pixels farther than distant ones. If you need to move an object on its own, use a layered SVG instead. A depth map can't show what's behind the object.
+
+```bash
+clayzo image depth assets/coast.jpg --out assets/near.png
+```
+
+Clayzo uploads a resized reference for a separately billed standard 1K depth pass. The grayscale PNG matches your source dimensions. White is near and black is far. The values show relative depth, not distances in metres. Compare the shoreline in both images before you animate it.
+
+To decode the saved pass again, use the `raw` path from the result. This runs offline and costs nothing:
+
+```bash
+clayzo image depth assets/coast.jpg --decode assets/near.raw.png --out assets/check.png
+```
 
 ## Download again
 

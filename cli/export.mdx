@@ -4,7 +4,7 @@ description: "Export mp4, mov, gif, webm, animated webp, a PNG sequence or an an
 ---
 
 ```text
-clayzo export <document.json> <output> [options]
+clayzo export <document.json|.clayzo> <output> [options]
 ```
 
 See [Exporting media](/exporting/media) for guidance on formats, quality and speed.
@@ -12,13 +12,16 @@ See [Exporting media](/exporting/media) for guidance on formats, quality and spe
 | Option | Description |
 | --- | --- |
 | `--format <mp4\|mov\|gif\|webm\|webp\|png-sequence\|svg>` | Container. Required; the output extension is not read. `svg` takes none of the options below. |
-| `--backend <auto\|cpu\|gpu\|browser>` | Where frames are drawn. `auto` (default) uses the GPU, through an installed Chrome, Edge, Brave or Chromium, when that's faster, and the CPU otherwise. `gpu` and `cpu` force one; `browser` renders in a tab you open. |
+| `--backend <auto\|cpu\|gpu\|native\|browser>` | `auto` prefers native GPU drawing for supported 3D documents when installed. Otherwise it uses the GPU through Chrome, Edge, Brave or Chromium when that's faster, and the CPU otherwise. `native`, `gpu` and `cpu` force one choice. `browser` renders in a tab you open. |
 | `--tier <draft\|review\|final\|master>` | Encoder quality tier. |
 | `--quality <0..100>` | Encoder quality. Default 85. |
 | `--supersample <1..4>` | Render at a multiple of the output size and downsample. |
 | `--alpha <preserve\|flatten>` | Keep transparency (mov, webm, webp, png) or flatten onto `--flatten-color`. |
 | `--flatten-color <#RRGGBB>` | Colour to flatten transparency onto. |
 | `--codec <name>` | Override the codec for the chosen format. |
+| `--encoder <auto\|hardware\|x264\|videotoolbox\|nvenc\|qsv\|vaapi\|amf\|mf>` | H.264 encoder for MP4. `auto` uses x264. `hardware` tries your platform's encoders and falls back to x264 if none passes the initial check. Quality can differ. A named hardware encoder needs matching hardware and FFmpeg support. |
+| `--target <default\|instagram>` | `instagram` prepares an MP4 for upload at quality 92 with a peak bitrate of 25 Mb/s. |
+| `--resume` | [Resume an interrupted export](#resume-an-interrupted-export) for MP4, MOV or WebM. |
 | `--start <tick> --end <tick>` | Export a tick range instead of the whole document. |
 | `--step <ticks>` | Ticks between frames. Default: one frame at the document's frame rate. |
 | `--parallelism <n>` | Worker threads for frame rendering. |
@@ -43,3 +46,13 @@ npx clayzo export animations/logo.json logo.svg --format svg
 Progress with an estimate prints to stderr. A JSON result with the output path, frame count and verification status prints to stdout.
 
 Requires a sign in.
+
+## Resume an interrupted export
+
+For videos longer than 20 seconds, Clayzo keeps completed 10-second segments in `<output>.parts/` until it writes the finished file. If the export stops, repeat the command with `--resume`:
+
+```bash
+clayzo export animations/hero.json hero.mp4 --format mp4 --tier final --resume
+```
+
+Keep the same output path, document, linked assets and export settings so Clayzo can reuse the finished segments.
