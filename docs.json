@@ -78,6 +78,7 @@
               "cli/review",
               "cli/package",
               "cli/export",
+              "cli/import-svg",
               "cli/doctor",
               "cli/auth"
             ]

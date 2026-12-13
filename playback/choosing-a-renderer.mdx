@@ -39,9 +39,9 @@ Register fonts before checking. Text with no font registered is reported as unsu
 
 ## What needs CanvasKit today
 
-- Mattes and nested clips.
+- Nested clips.
 - Custom shaders that call the colour-space intrinsics `toLinearSrgb` or `fromLinearSrgb`.
 
-Every other effect, including glass, refraction, dithering, duotone, mesh gradients and custom shaders, runs in the WebGL player. Per-pixel effects such as dithering produce a slightly different dot pattern when rendered below the document's resolution; use `resolution: "document"` when that matters.
+Mattes run in the WebGL player, and so does every other effect, including glass, refraction, displacement maps, dithering, duotone, mesh gradients and custom shaders. Per-pixel effects such as dithering produce a slightly different dot pattern when rendered below the document's resolution; use `resolution: "document"` when that matters.
 
 Both players play [audio](/authoring/audio).
