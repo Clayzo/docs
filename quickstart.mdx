@@ -1,56 +1,59 @@
 ---
 title: "Quickstart"
-description: "Create a two-second loop in TypeScript and inspect five frames of the animation."
+description: "Animate a sunrise over an alpine lake in TypeScript."
 ---
 
 import Author from '/snippets/author.mdx';
+
+<video controls loop muted playsInline preload="metadata" src="/images/alpine.mp4" aria-label="Sunrise over an alpine lake, from a starry night to daylight and back" />
 
 You need Node.js 22.13 or later and npm. You don't need an agent. Once you install the dependencies, you can write and validate the document offline without an account.
 
 ## Create a project
 
 ```bash
-mkdir dot-demo
-cd dot-demo
+mkdir alpine-demo
+cd alpine-demo
 npm init -y
 npm install -D --save-exact clayzo@0.3.28 @clayzo/animation@0.3.28 tsx@4.23.16
-mkdir animations
 ```
 
 ## Write the document
 
-Save the script as `author.ts` in your project root.
+Save the script as `sunrise.ts` in your project root.
 
 <Author />
 
 Run it from the same directory:
 
 ```bash
-npx tsx author.ts
+npx tsx sunrise.ts
 ```
 
-The terminal prints the path to `animations/bouncing-dot.json` and its revision. Edit the script, not the JSON. Each run replaces the file.
+The script writes `alpine.json` and prints its revision. Edit the script, not the JSON. Each run replaces the file.
 
 ## Understand the motion
 
-The order in `rootNodeIds` matters. Clayzo draws the dark rectangle first and the teal dot second. If you reverse the order, the rectangle covers the dot.
+The `layers` array holds the shapes in order from back to front. The sky starts with two gradients. The stars fade out as the warmer gradient fades in. The sun and its halos rise behind the mountains. The lake covers the sun when it drops below the horizon.
 
-`constant` gives the dot a fixed size. Its position has three keyframes. The dot starts at `x = 240`, reaches `x = 1040` at tick 240 and returns at tick 480. At 240 ticks per second, each direction takes a second. The Bézier curve controls how the dot speeds up and slows down between those points.
+Each pine reuses the same SVG path at a different position and scale. `parseSvgPath` turns the outline into path data. `base` sets the position, scale and the tick when each tree stops drawing.
+
+The `cycle` helper calls `keyed` with three values: night, day and night again. It animates the sun's position, the mountains' fill colors and each ripple's size and opacity. The `sunrise` marker labels the tick they share.
 
 `withComputedRevision` stamps the document. If the document is invalid, `assertValidAnimationDocument` throws before `writeFileSync` can replace the file.
 
 ## View the result
 
-[Sign in](/authentication) to render five samples and play the animation in your browser. Approve the sign-in in your browser, then return to the terminal.
+[Sign in](/authentication) to render nine samples and play the animation in your browser. Approve the sign-in in your browser, then return to the terminal.
 
 ```bash
 npx clayzo login
-npx clayzo render-frame animations/bouncing-dot.json before.png --samples 5 --max-dimension 320
-npx clayzo preview animations/bouncing-dot.json
+npx clayzo render-frame alpine.json before.png --samples 9 --max-dimension 320
+npx clayzo preview alpine.json
 ```
 
-![The dot travels right until tick 240 and returns to the left.](/images/before.png)
+![The stars fade as the sun rises between two peaks. The reflection widens until tick 480.](/images/before.png)
 
-At tick 120, the dot is still moving to the right. By tick 240, it has reached the other side. Press `Ctrl+C` in the terminal to stop the preview.
+At tick 240, the ridge still hides part of the sun. At tick 480, the whole disc is visible and the reflection is at its widest. Press `Ctrl+C` in the terminal to stop the preview.
 
 Next, [retime and ship the loop](/authoring/retime) or explore the [parts of a document](/authoring/documents#the-parts-of-a-document).
