@@ -76,6 +76,7 @@
               "cli/preview",
               "cli/render-frame",
               "cli/review",
+              "cli/analyze",
               "cli/package",
               "cli/export",
               "cli/import-svg",
