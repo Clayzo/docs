@@ -1,24 +1,30 @@
 ---
 title: "Overview"
-description: "Author animations with your coding agent, check them, and ship them as video or as a player on your site."
+description: "Write an animation in TypeScript, review the motion and ship it as a video or in an app."
 ---
 
-Clayzo is an animation engine built for agents. You describe the motion you want. Your agent writes a typed animation document, looks at the result, and iterates. The `clayzo` CLI previews, reviews, packages and exports that document. Two small players play the same document in the browser.
+Clayzo is an animation toolkit. You or a coding agent write a TypeScript script that generates a JSON document. You can export it as a video or play it in an app.
 
 <CardGroup cols={2}>
-  <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Set up a project and ship a first animation in ten minutes.
+  <Card title="Create a two-second loop" icon="rocket" href="/quickstart">
+    Write and validate your first document without an account or an agent.
   </Card>
-  <Card title="Working with agents" icon="robot" href="/authoring/agents">
-    Install the skills and brief an agent so it produces good motion.
-  </Card>
-  <Card title="Export video" icon="film" href="/exporting/media">
-    MP4, MOV with alpha, WebM, animated WebP, GIF or a PNG sequence from any document.
-  </Card>
-  <Card title="Play on your site" icon="browser" href="/playback/choosing-a-renderer">
-    Pick a player, embed it in React or plain JavaScript, keep it interactive.
+  <Card title="Retime and ship the loop" icon="film" href="/authoring/retime">
+    Change one keyframe, compare the results and export the reviewed revision.
   </Card>
 </CardGroup>
+
+## When to use Clayzo
+
+“Make the dot turn back sooner. Keep the loop at two seconds.” If you use the same animation in a launch video and in your app, you can change one keyframe and regenerate both from the same [document](/authoring/documents). You can see exactly what changed in a code review.
+
+A [coding agent](/authoring/agents) can check that edit, too. Instead of guessing from a screen recording, it can render the old and new positions at tick 120. Validation catches malformed data. The [review](/cli/review) ties the images and diagnostics to one revision. You still decide whether the return feels too slow.
+
+## When to use something else
+
+- For a button that changes color on hover, use CSS.
+- If you prefer to drag keyframes while you scrub, start with a visual editor.
+- If everyone sees the same clip, send a [video](/exporting/media). A [web player](/playback/choosing-a-renderer) adds JavaScript and needs to support your effects. It's worth it when the animation needs to [respond to input](/authoring/interactivity).
 
 ## What you install
 
@@ -31,23 +37,6 @@ Clayzo is an animation engine built for agents. You describe the motion you want
 | Agent skills | Two skills that teach your agent how to author and how to ship with Clayzo | Claude Code, Cursor, Codex and other agents |
 
 All four packages ship together under one version. Keep them on the same version.
-
-## How a project fits together
-
-<Steps>
-  <Step title="Set up once">
-    `npx clayzo@latest init` installs the packages and the agent skills in your project.
-  </Step>
-  <Step title="Author with an agent">
-    Your agent writes a TypeScript script that emits an animation document, a JSON file. The types stop it from producing something malformed. The skills stop it from producing something ugly.
-  </Step>
-  <Step title="Look at it">
-    `clayzo render-frame` produces a labelled sheet of frames in a second. `clayzo preview` plays the document in a browser tab. Agents use both to check their own work.
-  </Step>
-  <Step title="Ship it">
-    `clayzo export` renders video or stills. `clayzo package` bundles the document with its fonts and images so a player can play it anywhere.
-  </Step>
-</Steps>
 
 <Info>
   Authoring, types and validation work offline and without an account. Preview, rendering, review, packaging and export need a sign in. Playback in the browser never contacts Clayzo.

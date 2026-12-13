@@ -1,0 +1,72 @@
+---
+title: "Retime and ship the loop"
+description: "Move one keyframe, compare the two versions and ship the revision you reviewed."
+---
+
+Start in the project from the [quickstart](/quickstart). Keep the two-second loop, but make the dot reach the right side in half a second.
+
+## Move one keyframe
+
+Half a second at 240 ticks per second is 120 ticks. That leaves 360 ticks for the return trip. In `author.ts`, replace only the `dot-position-1` entry. Leave `DURATION` alone.
+
+```ts
+{ id: "dot-position-1", tick: 120, value: { x: WIDTH - 240, y: HEIGHT / 2, z: 0 }, interpolation: "bezier", easing: ease },
+```
+
+Regenerate the document and save a second sheet to compare with `before.png`.
+
+```bash
+npx tsx author.ts
+npx clayzo render-frame animations/bouncing-dot.json after.png --samples 5 --max-dimension 320
+```
+
+![The dot reaches the far right at tick 120 and is moving back by tick 240.](/images/after.png)
+
+At tick 120, the dot now sits at the rightmost point. At tick 240, it's already moving back. If the sheets look identical, check that you ran the script after saving the edit.
+
+## Ask an agent to make the same change
+
+If you prefer to [work with an agent](/authoring/agents), start with the original script and give it this brief:
+
+```text
+In author.ts, move the turnaround to tick 120. Keep the two-second
+loop, positions and easing. Regenerate the document. Render after.png
+and compare it with before.png at ticks 120 and 240. Show me both
+sheets and report the new revision.
+```
+
+## Review the loop and the revision
+
+Each frame lasts eight ticks at 30 frames per second. The last frame you see starts at tick 472, not 480. Compare it with tick 0.
+
+```bash
+npx clayzo render-frame animations/bouncing-dot.json seam.png --seam --max-dimension 320
+npx clayzo preview animations/bouncing-dot.json
+```
+
+Open `seam.png`. You should see the dot on the left in both samples and a verdict of `closes` in the terminal. Watch the loop to judge the rhythm. Even if the loop is seamless, the return might feel too slow. Press `Ctrl+C` to stop the preview.
+
+```bash
+npx clayzo review animations/bouncing-dot.json review --backgrounds dark --max-dimension 240
+node -e "require('node:assert/strict').equal(require('./review/review.json').revision, require('./animations/bouncing-dot.json').revision)"
+```
+
+The last command checks that the [review](/cli/review) matches the generated document. It can't detect edits to the script. After each edit, regenerate the document and repeat the checks.
+
+Open `review/contact-sheet.png` and inspect individual images in `review/frames/`. Check `analysis.diagnostics` in `review/review.json`. Investigate warnings before you ship.
+
+## Ship the reviewed document
+
+For a slide deck, [export a video](/exporting/media). You get a two-second MP4 with 60 frames. A video can't respond to pointer input.
+
+```bash
+npx clayzo export animations/bouncing-dot.json dot.mp4 --format mp4 --tier final
+```
+
+For playback in an app, [package the document](/exporting/bundles).
+
+```bash
+npx clayzo package animations/bouncing-dot.json dot.clayzo
+```
+
+Load `dot.clayzo` with a [web player](/exporting/bundles#playing-a-bundle) or [the Swift package](/playback/ios). This example only plays a timeline. To respond to a pointer, [add interactivity](/authoring/interactivity) before you review and package the document.

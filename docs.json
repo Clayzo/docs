@@ -18,6 +18,7 @@
             "pages": [
               "index",
               "quickstart",
+              "authoring/retime",
               "installation",
               "authentication"
             ]

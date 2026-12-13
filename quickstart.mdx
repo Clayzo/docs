@@ -1,86 +1,56 @@
 ---
 title: "Quickstart"
-description: "From an empty project to an exported animation."
+description: "Create a two-second loop in TypeScript and inspect five frames of the animation."
 ---
 
-You need Node.js 22.13 or newer, a package manager, and a coding agent such as Claude Code, Cursor or Codex. The steps take about ten minutes.
+import Author from '/snippets/author.mdx';
 
-<Steps>
-  <Step title="Set up the project">
-    Run the initializer in the project where the animation will live:
+You need Node.js 22.13 or later and npm. You don't need an agent. Once you install the dependencies, you can write and validate the document offline without an account.
 
-    ```bash
-    npx clayzo@latest init
-    ```
+## Create a project
 
-    It detects your package manager, installs `@clayzo/animation` and `@clayzo/webgl-player` as dependencies, installs the `clayzo` CLI for your whole machine or as a dev dependency, and installs the two Clayzo agent skills. Answer the prompts, or pass `--yes` to accept the defaults.
-  </Step>
-  <Step title="Sign in">
-    ```bash
-    npx clayzo login
-    ```
+```bash
+mkdir dot-demo
+cd dot-demo
+npm init -y
+npm install -D --save-exact clayzo@0.3.28 @clayzo/animation@0.3.28 tsx@4.23.16
+mkdir animations
+```
 
-    A browser window opens. Approve the device and come back to the terminal. See [Authentication](/authentication) for CI tokens.
-  </Step>
-  <Step title="Ask your agent for an animation">
-    Give it a brief with the essentials: what moves, the canvas, the duration, whether it loops, and where it will play. For example:
+## Write the document
 
-    ```text
-    Create a looping hero animation for our landing page using Clayzo.
-    1920x1080, 6 seconds, seamless loop. Three rounded cards drift in
-    from the right, settle with a soft overshoot, and a teal glow pulses
-    behind them. Palette: #101218 background, #01adae accent. Write the
-    document to animations/hero.json and show me a frame sheet.
-    ```
+Save the script as `author.ts` in your project root.
 
-    The agent writes an authoring script, runs it, validates the document, and renders a sheet of frames so you can both see the result.
-  </Step>
-  <Step title="Look at it yourself">
-    A labelled sheet of six frames:
+<Author />
 
-    ```bash
-    npx clayzo render-frame animations/hero.json sheet.png --samples 6 --max-dimension 320
-    ```
+Run it from the same directory:
 
-    Or play it in a browser tab, with scrubbing and an export panel:
+```bash
+npx tsx author.ts
+```
 
-    ```bash
-    npx clayzo preview animations/hero.json
-    ```
-  </Step>
-  <Step title="Ship it">
-    As a video:
+The terminal prints the path to `animations/bouncing-dot.json` and its revision. Edit the script, not the JSON. Each run replaces the file.
 
-    ```bash
-    npx clayzo export animations/hero.json hero.mp4 --format mp4 --tier final
-    ```
+## Understand the motion
 
-    Or on your site, with the player:
+The order in `rootNodeIds` matters. Clayzo draws the dark rectangle first and the teal dot second. If you reverse the order, the rectangle covers the dot.
 
-    ```tsx
-    import { ClayzoPlayer } from "@clayzo/webgl-player/react";
-    import hero from "./animations/hero.json";
+`constant` gives the dot a fixed size. Its position has three keyframes. The dot starts at `x = 240`, reaches `x = 1040` at tick 240 and returns at tick 480. At 240 ticks per second, each direction takes a second. The Bézier curve controls how the dot speeds up and slows down between those points.
 
-    export function Hero() {
-      return <ClayzoPlayer document={hero} options={{ loop: true }} />;
-    }
-    ```
-  </Step>
-</Steps>
+`withComputedRevision` stamps the document. If the document is invalid, `assertValidAnimationDocument` throws before `writeFileSync` can replace the file.
 
-## Where to go next
+## View the result
 
-<CardGroup cols={2}>
-  <Card title="Working with agents" icon="robot" href="/authoring/agents">
-    What the skills do and how to write a brief that gets good motion.
-  </Card>
-  <Card title="Writing documents" icon="code" href="/authoring/documents">
-    The document format, if you or your agent want to author by hand.
-  </Card>
-  <Card title="Fonts and assets" icon="font" href="/authoring/fonts-and-assets">
-    Text draws nothing without a font. Read this before your first headline.
-  </Card>
-  <Card title="Choosing a player" icon="scale-balanced" href="/playback/choosing-a-renderer">
-    WebGL or CanvasKit, and how to check a document is covered.
-  </Card>
-</CardGroup>
+[Sign in](/authentication) to render five samples and play the animation in your browser. Approve the sign-in in your browser, then return to the terminal.
+
+```bash
+npx clayzo login
+npx clayzo render-frame animations/bouncing-dot.json before.png --samples 5 --max-dimension 320
+npx clayzo preview animations/bouncing-dot.json
+```
+
+![The dot travels right until tick 240 and returns to the left.](/images/before.png)
+
+At tick 120, the dot is still moving to the right. By tick 240, it has reached the other side. Press `Ctrl+C` in the terminal to stop the preview.
+
+Next, [retime and ship the loop](/authoring/retime) or explore the [parts of a document](/authoring/documents#the-parts-of-a-document).

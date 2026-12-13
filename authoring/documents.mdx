@@ -3,124 +3,22 @@ title: "Writing documents"
 description: "The animation document format, and how to author one in TypeScript."
 ---
 
+import Author from '/snippets/author.mdx';
+
 An animation is a JSON document. You don't write the JSON by hand: you write a short TypeScript script against the types in `@clayzo/animation/authoring`, run it, and it writes the file. The types make malformed documents hard to produce, and validation names the node and field when something is still wrong.
 
 Agents with the authoring skill do all of this. This page is for reading what they produce, or for writing your own.
 
 ## A complete script
 
-Save as `author.ts` and run with `npx tsx author.ts`. It writes `animations/bouncing-dot.json`.
+Start with the [quickstart project](/quickstart#create-a-project). Save this script as `author.ts` in the project root.
 
-```ts author.ts
-import { writeFileSync } from "node:fs";
-import {
-  ANIMATION_DOCUMENT_VERSION,
-  assertValidAnimationDocument,
-  constant,
-  withComputedRevision,
-  type AnimationDocument,
-  type Color,
-  type SceneNode,
-  type Transform25D,
-} from "@clayzo/animation/authoring";
+<Author />
 
-const WIDTH = 1280;
-const HEIGHT = 720;
-const TPS = 240; // ticks per second
-const DURATION = TPS * 2; // two seconds
-
-const rgb = (r: number, g: number, b: number): Color => ({ r: r / 255, g: g / 255, b: b / 255, a: 1 });
-const BACKGROUND = rgb(16, 18, 24);
-const ACCENT = rgb(1, 173, 174);
-
-// Every node needs a full transform; there are no partial ones.
-const transform = (x: number, y: number): Transform25D => ({
-  position: constant({ x, y, z: 0 }),
-  anchor: constant({ x: 0, y: 0, z: 0 }),
-  scale: constant({ x: 1, y: 1, z: 1 }),
-  rotation: constant({ x: 0, y: 0, z: 0 }),
-  skew: constant({ x: 0, y: 0 }),
-});
-
-// The fields every node repeats.
-const base = (id: string, x: number, y: number) => ({
-  id,
-  name: id,
-  visible: true,
-  inTick: 0,
-  outTick: DURATION,
-  opacity: constant(1),
-  transform: transform(x, y),
-  blendMode: "normal" as const,
-});
-
-// Frames are transparent wherever nothing is drawn, so draw the background.
-const background: SceneNode = {
-  type: "rect",
-  ...base("background", WIDTH / 2, HEIGHT / 2),
-  size: constant({ width: WIDTH, height: HEIGHT }),
-  cornerRadius: constant(0),
-  style: { fill: { color: constant(BACKGROUND), opacity: constant(1) } },
-};
-
-const ease = { x1: 0.4, y1: 0, x2: 0.2, y2: 1 };
-
-const dot: SceneNode = {
-  type: "ellipse",
-  ...base("dot", 240, HEIGHT / 2),
-  size: constant({ width: 160, height: 160 }),
-  style: { fill: { color: constant(ACCENT), opacity: constant(1) } },
-  transform: {
-    ...transform(240, HEIGHT / 2),
-    position: {
-      kind: "keyframed",
-      keyframes: [
-        { id: "dot-position-0", tick: 0, value: { x: 240, y: HEIGHT / 2, z: 0 }, interpolation: "bezier", easing: ease },
-        { id: "dot-position-1", tick: DURATION / 2, value: { x: WIDTH - 240, y: HEIGHT / 2, z: 0 }, interpolation: "bezier", easing: ease },
-        { id: "dot-position-2", tick: DURATION, value: { x: 240, y: HEIGHT / 2, z: 0 }, interpolation: "hold" },
-      ],
-    },
-  },
-};
-
-const document = withComputedRevision({
-  version: ANIMATION_DOCUMENT_VERSION,
-  id: "bouncing-dot",
-  revision: "",
-  name: "Bouncing dot",
-  canvas: { width: WIDTH, height: HEIGHT, pixelAspectRatio: 1, backgroundColor: BACKGROUND },
-  timing: {
-    ticksPerSecond: TPS,
-    frameRate: { numerator: 30, denominator: 1 },
-    durationTicks: DURATION,
-    displayStartTick: 0,
-  },
-  assets: {},
-  compositions: {
-    main: {
-      id: "main",
-      name: "Main",
-      width: WIDTH,
-      height: HEIGHT,
-      durationTicks: DURATION,
-      nodes: { background, dot },
-      rootNodeIds: ["background", "dot"],
-    },
-  },
-  rootCompositionId: "main",
-  components: {},
-  markers: [],
-  capabilities: { required: [], optional: [], unsupportedPolicy: "warn" },
-} satisfies AnimationDocument);
-
-assertValidAnimationDocument(document);
-writeFileSync("animations/bouncing-dot.json", JSON.stringify(document, null, 2));
-console.log(`wrote animations/bouncing-dot.json (revision ${document.revision})`);
-```
-
-Render a sheet to see it move:
+Run the script, then [sign in](/authentication) to render a sheet:
 
 ```bash
+npx tsx author.ts
 npx clayzo render-frame animations/bouncing-dot.json sheet.png --samples 4 --max-dimension 320
 ```
 
