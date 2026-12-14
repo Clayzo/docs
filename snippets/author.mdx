@@ -1,0 +1,115 @@
+```ts sunrise.ts
+import { writeFileSync } from "node:fs";
+import {
+  ANIMATION_DOCUMENT_VERSION, assertValidAnimationDocument, base,
+  constant, fill, hex, keyed, marker, parseSvgPath, withComputedRevision,
+  type AnimationDocument, type SceneNode,
+} from "@clayzo/animation/authoring";
+
+const width = 1280, height = 720;
+const durationTicks = 960;
+const sunrise = 480;
+const ease = { x1: 0.42, y1: 0, x2: 0.66, y2: 1 };
+const layers: SceneNode[] = [];
+
+function cycle<Value>(id: string, night: Value, day: Value) {
+  return keyed<Value>(id, [
+    [0, night, ease], [sunrise, day, ease], [durationTicks, night],
+  ]);
+}
+
+function landscape(id: string, outline: string, night: string, day: string) {
+  layers.push({
+    ...base(id, { outTick: durationTicks }), type: "path",
+    path: constant(parseSvgPath(outline).path),
+    style: { fill: fill(cycle(`${id}.color`, hex(night), hex(day))) },
+  });
+}
+
+function skyLayer(id: string, top: string, bottom: string) {
+  layers.push({
+    ...base(id, { x: 640, y: 360, outTick: durationTicks }), type: "rect",
+    size: constant({ width, height }), cornerRadius: constant(0),
+    style: { gradientFill: {
+      kind: "linear", start: constant({ x: 0, y: -360 }), end: constant({ x: 0, y: 90 }),
+      stops: constant([{ position: 0, color: hex(top) }, { position: 1, color: hex(bottom) }]),
+      opacity: id === "night" ? constant(1) : cycle("sky.light", 0, 1),
+    } },
+  });
+}
+skyLayer("night", "#131638", "#8867AC");
+skyLayer("dawn", "#FF776C", "#FFDF93");
+
+for (let index = 0; index < 35; index++) {
+  const id = `star-${index}`;
+  const size = 3 + index % 4;
+  layers.push({
+    ...base(id, { x: 30 + index * 337 % 1220, y: 24 + index ** 2 * 73 % 270,
+      outTick: durationTicks }), type: "ellipse",
+    size: constant({ width: size, height: size }),
+    style: { fill: fill(hex("#FFF5CA"), cycle(`${id}.light`, 1, 0)) },
+  });
+}
+
+const center = (vertical: number) => ({ x: 640, y: vertical, z: 0 });
+for (const [id, diameter, opacity] of [
+  ["glow", 392, 0.14], ["halo", 318, 0.24], ["sun", 244, 1],
+] as const) {
+  layers.push({
+    ...base(id, { outTick: durationTicks,
+      position: cycle(`${id}.position`, center(610), center(206)) }),
+    type: "ellipse", size: constant({ width: diameter, height: diameter }),
+    style: { fill: fill(hex("#FFF7C5"), opacity) },
+  });
+}
+
+landscape("ridge", "M0 310L180 185 408 363 510 306 655 410 930 195 1280 390V480H0Z", "#494379", "#E67C68");
+landscape("peaks", "M0 330L286 130 612 461 740 430 1050 154 1280 324V480H0Z", "#34335E", "#AC5063");
+landscape("light", "M286 130L612 461 376 332Z M1050 154L1280 324V421L1110 307Z", "#514780", "#F18C70");
+landscape("snow", "M175 208L286 130 385 231 300 189 273 213 253 184Z M948 245L1050 154 1155 232 1061 203 1032 225 1023 199Z", "#9388BD", "#FFDEAF");
+landscape("shore", "M0 254L212 374 310 355 570 472H701L969 349 1090 371 1280 269V490H0Z", "#202349", "#593456");
+landscape("lake", "M0 480H1280V720H0Z", "#2F3264", "#CB646C");
+
+const ripples = [310, 206, 254, 148, 196, 123, 82, 48];
+ripples.forEach((span, index) => {
+  const id = `ripple-${index}`;
+  layers.push({
+    ...base(id, { x: 620 + index % 2 * 40, y: 492 + index * 26,
+      outTick: durationTicks }), type: "rect", cornerRadius: constant(6),
+    size: cycle(`${id}.size`, { width: 12, height: 4 }, { width: span, height: 12 }),
+    style: { fill: fill(hex("#FFE19C"), cycle(`${id}.light`, 0, 1)) },
+  });
+});
+
+landscape("banks", "M0 407L370 513 135 541 468 619 0 720Z M1280 403L906 522 1135 544 831 654 1280 720Z", "#131638", "#342842");
+
+const pine = parseSvgPath("M0 -160L-23 -92H-13L-34 -50H-21L-45 0H45L21 -50H34L13 -92H23Z").path;
+const trees = [[56, 458, 1.2], [125, 476, 0.72], [180, 487, 0.46],
+  [1050, 504, 0.52], [1120, 480, 1], [1180, 462, 0.62], [1230, 445, 0.95]];
+trees.forEach(([x, y, scale], index) => {
+  layers.push({
+    ...base(`pine-${index}`, { x, y, scale, outTick: durationTicks }),
+    type: "path", path: constant(pine),
+    style: { fill: fill(cycle(`pine-${index}.color`, hex("#131638"), hex("#342842"))) },
+  });
+});
+
+const document = withComputedRevision({
+  version: ANIMATION_DOCUMENT_VERSION, id: "alpine", revision: "", name: "Alpine",
+  canvas: { width, height, pixelAspectRatio: 1, backgroundColor: hex("#131638") },
+  timing: { ticksPerSecond: 240, durationTicks, displayStartTick: 0,
+    frameRate: { numerator: 30, denominator: 1 } },
+  assets: {}, components: {}, rootCompositionId: "main",
+  compositions: { main: {
+    id: "main", name: "Lake", width, height, durationTicks,
+    nodes: Object.fromEntries(layers.map(node => [node.id, node])),
+    rootNodeIds: layers.map(node => node.id),
+  } },
+  markers: [marker("sunrise", sunrise)],
+  capabilities: { required: [], optional: [], unsupportedPolicy: "warn" },
+} satisfies AnimationDocument);
+
+assertValidAnimationDocument(document);
+writeFileSync("alpine.json", JSON.stringify(document, null, 2));
+console.log(document.revision);
+```

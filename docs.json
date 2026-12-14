@@ -17,34 +17,42 @@
             "group": "Get started",
             "pages": [
               "index",
+              "why-clayzo",
               "quickstart",
+              "authoring/retime",
               "installation",
               "authentication"
             ]
           },
           {
-            "group": "Authoring",
+            "group": "Create with your brand",
             "pages": [
+              "authoring/brand",
               "authoring/agents",
               "authoring/documents",
-              "authoring/interactivity",
               "authoring/fonts-and-assets",
+              "authoring/images"
+            ]
+          },
+          {
+            "group": "Add motion and interaction",
+            "pages": [
               "authoring/audio",
               "authoring/video",
-              "authoring/images",
+              "authoring/interactivity",
               "authoring/previewing"
             ]
           },
           {
-            "group": "Exporting",
+            "group": "Export a still or video",
             "pages": [
-              "exporting/media",
-              "exporting/bundles"
+              "exporting/media"
             ]
           },
           {
-            "group": "Playback on the web",
+            "group": "Publish on the web",
             "pages": [
+              "exporting/bundles",
               "playback/choosing-a-renderer",
               "playback/webgl-player",
               "playback/canvaskit-player",
@@ -52,7 +60,7 @@
             ]
           },
           {
-            "group": "Playback on iOS and macOS",
+            "group": "Ship on iOS and macOS",
             "pages": [
               "playback/ios"
             ]

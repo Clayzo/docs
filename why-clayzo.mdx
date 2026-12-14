@@ -1,0 +1,28 @@
+---
+title: "Why Clayzo"
+description: "Keep the decisions behind a design editable as you move between media."
+---
+
+Your launch needs a still for a newsletter, a video for social and a logo that responds to visitors on your site. Then the art director asks for a different orange.
+
+In the [Ridge example](/authoring/brand), the orange lives in `brand.accent`. The 3D material reads that value. Change it once in TypeScript, regenerate the document and render the still and video again. Give your web player the new document. The old files stay as they were.
+
+## Work with an agent
+
+You choose what to share. Ridge shares the mountain outline, palette and camera move. The still needs a single angle. The website needs a hover response. Neither choice has to change the video.
+
+Try this request with a [coding agent](/authoring/agents) after you make the first version:
+
+> In `ridge.ts`, change only `brand.accent` to `#42D6B0`. Keep the original outputs. Regenerate the document and show me both versions at ticks 0, 120 and 240. Check that the outline and timing stayed the same.
+
+Compare the lit face and the shaded edge. Does the new color still read clearly against the background? A [review](/cli/review) records which revision you inspected. You decide whether to use it.
+
+## Choose a tool by what you want to edit
+
+- **Clayzo** fits when you want to edit shared design choices in TypeScript and use them in both rendered media and interactive playback.
+- [HyperFrames](https://hyperframes.heygen.com/) fits when you want to compose a video with HTML, CSS and JavaScript.
+- [Remotion](https://www.remotion.dev/) fits when you want to build videos from React components and vary them with props.
+- [Rive](https://rive.app/docs/editor/state-machine/state-machine) fits when you want to draw states and transitions in a visual editor and drive them from your app.
+- [Blender](https://github.com/blender/blender#blender) fits when the work is modeling a mesh or rigging a character.
+
+If everyone sees the same clip, send a [video](/exporting/media). Use a [web player](/playback/choosing-a-renderer) when the design needs to respond to input.

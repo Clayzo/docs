@@ -18,11 +18,11 @@ Declare the file as an `audio` asset, like an image or a font:
 Then add an `audio` node to the composition's `nodes` and `rootNodeIds`. It draws nothing, but it needs the same base fields as any node. With the `base` helper from [the complete script](/authoring/documents#a-complete-script):
 
 ```ts
-import { constant, type AudioNode } from "@clayzo/animation/authoring";
+import { base, constant, type AudioNode } from "@clayzo/animation/authoring";
 
 const music: AudioNode = {
   type: "audio",
-  ...base("music", 0, 0),
+  ...base("music", { outTick: durationTicks }),
   assetId: "score",
   volume: constant(1),
   playbackRate: constant(1),

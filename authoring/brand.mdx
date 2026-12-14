@@ -1,0 +1,118 @@
+---
+title: "Reuse a brand across media"
+description: "Turn one mountain outline into a 3D badge, a still image, a short video and an interactive web graphic."
+---
+
+<video controls loop muted playsInline preload="metadata" src="/images/ridge.mp4" aria-label="An orange mountain badge turns from side to side against a dark blue background" />
+
+Ridge is a fictional outdoor brand. Its mark has two peaks. You'll give the outline depth with `scene3d` and move a camera around it. The video above shows the timeline. The live version also responds to the pointer.
+
+## Define the editable choices
+
+Use the project from the [quickstart](/quickstart#create-a-project). You don't need the sunrise script. Save this as `ridge.ts` in the project root.
+
+The `brand` object holds the SVG outline, accent color, background color and camera angle. It's a plain TypeScript object. If you need a second design, move it into a shared module and import it in both scripts.
+
+```ts ridge.ts
+import { writeFileSync } from 'node:fs';
+import {
+  ANIMATION_DOCUMENT_VERSION, assertValidAnimationDocument, base, constant, fill, hex, hoverLiftMacro,
+  keyed, parseSvgPath, scene3d, withComputedRevision, withInteraction,
+  type AnimationDocument,
+} from '@clayzo/animation/authoring';
+
+const brand = {
+  outline: 'M0 80 L48 0 L78 50 L96 20 L132 80 Z',
+  accent: '#FF673E',
+  ink: '#151837',
+  turn: 32,
+};
+
+const width = 640, height = 480, durationTicks = 480;
+const ease = { x1: 0.42, y1: 0, x2: 0.58, y2: 1 };
+const badge = scene3d('badge', {
+  x: width / 2, y: height / 2, width: 440, height: 320, outTick: durationTicks,
+  camera: { fov: 30, orbit: { elevation: 8, distance: 5,
+    azimuth: keyed('turn', [
+      [0, -brand.turn, ease], [240, brand.turn, ease], [480, -brand.turn],
+    ]),
+  } },
+  environment: { preset: 'studio' },
+  lights: [{ id: 'key', type: 'directional', intensity: 3,
+    direction: { x: -0.4, y: -0.5, z: -1 } }],
+  objects: [{
+    id: 'ridge',
+    geometry: { type: 'extrude', path: parseSvgPath(brand.outline).path,
+      size: 2.6, depth: 0.36, bevel: 0.04 },
+    material: { color: brand.accent, roughness: 0.35 },
+  }],
+});
+
+const scene: AnimationDocument = {
+  version: ANIMATION_DOCUMENT_VERSION, id: 'ridge', name: 'Ridge', revision: '',
+  canvas: { width, height, pixelAspectRatio: 1, backgroundColor: hex(brand.ink) },
+  timing: { ticksPerSecond: 240, durationTicks, displayStartTick: 0,
+    frameRate: { numerator: 30, denominator: 1 } },
+  assets: {}, components: {}, rootCompositionId: 'main',
+  compositions: { main: {
+    id: 'main', name: 'Badge', width, height, durationTicks,
+    nodes: {
+      backdrop: {
+        ...base('backdrop', { x: width / 2, y: height / 2, outTick: durationTicks }),
+        type: 'rect', size: constant({ width, height }), cornerRadius: constant(0),
+        style: { fill: fill(hex(brand.ink)) },
+      },
+      badge,
+    },
+    rootNodeIds: ['backdrop', 'badge'],
+  } },
+  markers: [], capabilities: { required: [], optional: [], unsupportedPolicy: 'warn' },
+};
+
+const document = withComputedRevision(withInteraction(scene, [
+  hoverLiftMacro({ nodeId: 'badge', hitAreaId: 'badge-hit', shape: 'bounds', lift: 16 }),
+]));
+assertValidAnimationDocument(document);
+writeFileSync('ridge.json', JSON.stringify(document, null, 2));
+```
+
+## Pick a still and export the video
+
+Run the script to validate and write `ridge.json`. [Sign in](/authentication) for rendering, export and preview.
+
+```bash
+npx tsx ridge.ts
+npx clayzo login
+npx clayzo render-frame ridge.json ridge.png --tick 120
+npx clayzo export ridge.json ridge.mp4 --format mp4
+```
+
+The camera moves from −32° to +32° and back in two seconds. Tick 120 gives you a front view. For a still that shows the thickness of the badge, change `--tick 120` to `--tick 240`. You don't need to change the camera move.
+
+## Try the hover response
+
+Open the preview in a browser with WebGPU enabled for live 3D.
+
+```bash
+npx clayzo preview ridge.json
+```
+
+Move the pointer over the badge, then away. The badge should rise and grow slightly, then settle back as the camera keeps moving. The hit area covers the rectangular scene, including space around the peaks. Press `Ctrl+C` to stop the preview.
+
+Use the [document in a web player](/playback/webgl-player) to keep the [interaction](/authoring/interactivity). The PNG and MP4 only show the timeline.
+
+## Try a different accent
+
+Change `brand.accent` from `#FF673E` to `#42D6B0` in `ridge.ts`. Run these commands to keep the original files for comparison:
+
+```bash
+cp ridge.json orange.json
+npx tsx ridge.ts
+npx clayzo render-frame ridge.json mint.png --tick 120
+npx clayzo export ridge.json mint.mp4 --format mp4
+npx clayzo preview ridge.json
+```
+
+![The same mountain badge in mint at tick 120](/images/ridge-mint.png)
+
+Compare the peaks in `ridge.png` and `mint.png`. Watch the edges as the badge turns in both videos. Lighting changes how the accent looks on each face. Check the hover response again before you replace the document on your site.

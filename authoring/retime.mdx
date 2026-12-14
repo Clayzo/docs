@@ -1,0 +1,74 @@
+---
+title: "Retime and ship the loop"
+description: "Move sunrise earlier, compare the two versions and ship the revision you reviewed."
+---
+
+Start in the project from the [quickstart](/quickstart). Keep the four-second loop, but make the sun reach its highest point in one second.
+
+## Move sunrise earlier
+
+At 240 ticks per second, the sun currently takes two seconds to rise. In `sunrise.ts`, replace `const sunrise = 480;` with this line:
+
+```ts
+const sunrise = 240;
+```
+
+Every call to `cycle` now reaches its daytime value at tick 240. Leave `durationTicks` at 960. That gives the sun three seconds to set.
+
+Regenerate the document and save a second sheet to compare with `before.png`.
+
+```bash
+npx tsx sunrise.ts
+npx clayzo render-frame alpine.json after.png --samples 9 --max-dimension 320
+```
+
+![The sun reaches its highest point at tick 240 and sets over the next three seconds.](/images/after.png)
+
+Compare tick 240 in both sheets. In the original, the sun is still partly behind the ridge. In the new version, the whole sun is out and its reflection is at its widest. If the sheets look identical, check that you ran the script after saving the edit.
+
+## Ask an agent to make the same change
+
+If you prefer to [work with an agent](/authoring/agents), start with the original script and give it this brief:
+
+```text
+In sunrise.ts, move sunrise to tick 240. Keep the four-second loop
+and the colors. Regenerate the document and render after.png.
+Compare both sheets at ticks 240 and 480. Show me the sheets
+and the new revision.
+```
+
+## Review the loop and the revision
+
+Each frame lasts eight ticks at 30 frames per second. The last frame you see starts at tick 952, not 960. Compare it with tick 0.
+
+```bash
+npx clayzo render-frame alpine.json seam.png --seam --max-dimension 320
+npx clayzo preview alpine.json
+```
+
+Open `seam.png`. You should see the same starry sky in both samples and a verdict of `closes` in the terminal. Watch the loop to judge the rhythm. Even if the loop is seamless, the sunset might feel too slow. Press `Ctrl+C` to stop the preview.
+
+```bash
+npx clayzo review alpine.json review --backgrounds dark --max-dimension 240
+node -e "require('node:assert/strict').equal(require('./review/review.json').revision, require('./alpine.json').revision)"
+```
+
+The last command checks that the [review](/cli/review) matches the generated document. It can't detect edits to the script. After each edit, regenerate the document and repeat the checks.
+
+Open `review/contact-sheet.png` and inspect individual images in `review/frames/`. Check `analysis.diagnostics` in `review/review.json`. Investigate warnings before you ship.
+
+## Ship the reviewed document
+
+For a slide deck, [export a video](/exporting/media). You get a four-second MP4 with 120 frames. A video can't respond to pointer input.
+
+```bash
+npx clayzo export alpine.json alpine.mp4 --format mp4 --tier final
+```
+
+For playback in an app, [package the document](/exporting/bundles).
+
+```bash
+npx clayzo package alpine.json alpine.clayzo
+```
+
+Load `alpine.clayzo` with a [web player](/exporting/bundles#playing-a-bundle) or [the Swift package](/playback/ios). This example only plays a timeline. To respond to a pointer, [add interactivity](/authoring/interactivity) before you review and package the document.

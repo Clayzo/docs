@@ -1,86 +1,59 @@
 ---
 title: "Quickstart"
-description: "From an empty project to an exported animation."
+description: "Animate a sunrise over an alpine lake in TypeScript."
 ---
 
-You need Node.js 22.13 or newer, a package manager, and a coding agent such as Claude Code, Cursor or Codex. The steps take about ten minutes.
+import Author from '/snippets/author.mdx';
 
-<Steps>
-  <Step title="Set up the project">
-    Run the initializer in the project where the animation will live:
+<video controls loop muted playsInline preload="metadata" src="/images/alpine.mp4" aria-label="Sunrise over an alpine lake, from a starry night to daylight and back" />
 
-    ```bash
-    npx clayzo@latest init
-    ```
+You need Node.js 22.13 or later and npm. You don't need an agent. Once you install the dependencies, you can write and validate the document offline without an account.
 
-    It detects your package manager, installs `@clayzo/animation` and `@clayzo/webgl-player` as dependencies, installs the `clayzo` CLI for your whole machine or as a dev dependency, and installs the two Clayzo agent skills. Answer the prompts, or pass `--yes` to accept the defaults.
-  </Step>
-  <Step title="Sign in">
-    ```bash
-    npx clayzo login
-    ```
+## Create a project
 
-    A browser window opens. Approve the device and come back to the terminal. See [Authentication](/authentication) for CI tokens.
-  </Step>
-  <Step title="Ask your agent for an animation">
-    Give it a brief with the essentials: what moves, the canvas, the duration, whether it loops, and where it will play. For example:
+```bash
+mkdir alpine-demo
+cd alpine-demo
+npm init -y
+npm install -D --save-exact clayzo@0.3.28 @clayzo/animation@0.3.28 tsx@4.23.16
+```
 
-    ```text
-    Create a looping hero animation for our landing page using Clayzo.
-    1920x1080, 6 seconds, seamless loop. Three rounded cards drift in
-    from the right, settle with a soft overshoot, and a teal glow pulses
-    behind them. Palette: #101218 background, #01adae accent. Write the
-    document to animations/hero.json and show me a frame sheet.
-    ```
+## Write the document
 
-    The agent writes an authoring script, runs it, validates the document, and renders a sheet of frames so you can both see the result.
-  </Step>
-  <Step title="Look at it yourself">
-    A labelled sheet of six frames:
+Save the script as `sunrise.ts` in your project root.
 
-    ```bash
-    npx clayzo render-frame animations/hero.json sheet.png --samples 6 --max-dimension 320
-    ```
+<Author />
 
-    Or play it in a browser tab, with scrubbing and an export panel:
+Run it from the same directory:
 
-    ```bash
-    npx clayzo preview animations/hero.json
-    ```
-  </Step>
-  <Step title="Ship it">
-    As a video:
+```bash
+npx tsx sunrise.ts
+```
 
-    ```bash
-    npx clayzo export animations/hero.json hero.mp4 --format mp4 --tier final
-    ```
+The script writes `alpine.json` and prints its revision. Edit the script, not the JSON. Each run replaces the file.
 
-    Or on your site, with the player:
+## Understand the motion
 
-    ```tsx
-    import { ClayzoPlayer } from "@clayzo/webgl-player/react";
-    import hero from "./animations/hero.json";
+The `layers` array holds the shapes in order from back to front. The sky starts with two gradients. The stars fade out as the warmer gradient fades in. The sun and its halos rise behind the mountains. The lake covers the sun when it drops below the horizon.
 
-    export function Hero() {
-      return <ClayzoPlayer document={hero} options={{ loop: true }} />;
-    }
-    ```
-  </Step>
-</Steps>
+Each pine reuses the same SVG path at a different position and scale. `parseSvgPath` turns the outline into path data. `base` sets the position, scale and the tick when each tree stops drawing.
 
-## Where to go next
+The `cycle` helper calls `keyed` with three values: night, day and night again. It animates the sun's position, the mountains' fill colors and each ripple's size and opacity. The `sunrise` marker labels the tick they share.
 
-<CardGroup cols={2}>
-  <Card title="Working with agents" icon="robot" href="/authoring/agents">
-    What the skills do and how to write a brief that gets good motion.
-  </Card>
-  <Card title="Writing documents" icon="code" href="/authoring/documents">
-    The document format, if you or your agent want to author by hand.
-  </Card>
-  <Card title="Fonts and assets" icon="font" href="/authoring/fonts-and-assets">
-    Text draws nothing without a font. Read this before your first headline.
-  </Card>
-  <Card title="Choosing a player" icon="scale-balanced" href="/playback/choosing-a-renderer">
-    WebGL or CanvasKit, and how to check a document is covered.
-  </Card>
-</CardGroup>
+`withComputedRevision` stamps the document. If the document is invalid, `assertValidAnimationDocument` throws before `writeFileSync` can replace the file.
+
+## View the result
+
+[Sign in](/authentication) to render nine samples and play the animation in your browser. Approve the sign-in in your browser, then return to the terminal.
+
+```bash
+npx clayzo login
+npx clayzo render-frame alpine.json before.png --samples 9 --max-dimension 320
+npx clayzo preview alpine.json
+```
+
+![The stars fade as the sun rises between two peaks. The reflection widens until tick 480.](/images/before.png)
+
+At tick 240, the ridge still hides part of the sun. At tick 480, the whole disc is visible and the reflection is at its widest. Press `Ctrl+C` in the terminal to stop the preview.
+
+Next, [retime and ship the loop](/authoring/retime) or explore the [parts of a document](/authoring/documents#the-parts-of-a-document).

@@ -3,7 +3,7 @@ title: "Interactivity"
 description: "Pointer behaviour, host inputs and triggers, and what happens to them on export."
 ---
 
-A document can react to the pointer and to values your page sets. Interactivity is declared in the document, not scripted, so it validates before it runs, behaves identically in both players, and survives every edit.
+A document can react to the pointer and to values your page sets. You can validate the bindings before playback. Test the response in the player you plan to ship.
 
 ## The three parts
 
@@ -30,7 +30,7 @@ import {
 const document = withInteraction(scene, [
   lookAtMacro({ nodeId: "head", span: 450, maximumDegrees: 14 }),
   cursorFollowMacro({ nodeId: "pupil-left", span: 420, reach: 12 }),
-  hoverLiftMacro({ nodeId: "card", hitAreaId: "card-hit", shape: "rect", lift: 8 }),
+  hoverLiftMacro({ nodeId: "card", hitAreaId: "card-hit", shape: "bounds", lift: 8 }),
 ]);
 ```
 
