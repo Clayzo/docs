@@ -1,13 +1,25 @@
 ---
 title: "Exporting media"
-description: "Render a document to MP4, MOV, WebM, animated WebP, GIF, SVG or a PNG sequence."
+description: "Render a still PNG or export motion to MP4, MOV, WebM, animated WebP, GIF, SVG or a PNG sequence."
 ---
+
+## Save a still
+
+Choose a tick from your document. For example, the [Ridge badge](/authoring/brand) faces forward at tick 120.
+
+```bash
+npx clayzo render-frame ridge.json ridge.png --tick 120
+```
+
+Use a [sheet of samples](/cli/render-frame) to compare poses before you choose one.
+
+## Export motion
 
 ```bash
 npx clayzo export animations/hero.json hero.mp4 --format mp4 --tier final
 ```
 
-Export renders every frame with the same renderer the CanvasKit player uses, so a video is pixel-identical to full-fidelity playback. `--format` is required; the output extension isn't read.
+Set `--format` explicitly. The CLI doesn't infer it from the file extension. Check the exported file separately from live playback. Exports follow the timeline and ignore [interactive bindings](/authoring/interactivity#exports-ignore-bindings).
 
 ## Formats
 
