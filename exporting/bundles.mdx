@@ -49,6 +49,18 @@ player.play();
 
 `@clayzo/animation/bundle` is the read-only entry point for hosts that never author. It carries `readClayzoBundle` and `isClayzoBundle`, which checks whether some bytes look like an archive.
 
+## 3D scenes
+
+A document with a [3D scene](/authoring/3d-scenes) plays it with WebGPU. For browsers without WebGPU, `clayzo package` also records each scene into a folder beside the bundle:
+
+```text
+animations/
+  hero.clayzo
+  hero.3d/
+```
+
+Deploy the `.3d` folder next to the `.clayzo` file. Browsers without WebGPU play each scene from the folder as a video, without pointer camera turns or interaction changes. Browsers with WebGPU don't download it. Use `--no-3d-fallback` to skip the folder; those browsers then leave the scene's box empty.
+
 ## When to use a bundle
 
 - **Interactive pieces.** Interactivity has no video representation, so an interactive animation is always a document plus a player, and a bundle is the portable form of that.

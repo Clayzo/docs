@@ -1,0 +1,163 @@
+---
+title: "3D scenes"
+description: "Real 3D in a box: models, lights, shadows, particles and effects, moving with the 2D layers around it."
+---
+
+A `scene3d` node draws real 3D into a box on the canvas: meshes, lights, shadows and particles. The box moves, fades, masks and blends like any other node, so you can put a 3D logo on a 2D background with a real shadow under it.
+
+Use it for 3D logos and wordmarks, product shots from a `.glb` model, objects that turn, and sparks, dust or steam. If you want flat layers that only slide in depth, use the orbit camera on 2D layers instead.
+
+## A first scene
+
+```ts
+import { scene3d, materials3d, keyed } from "@clayzo/animation/authoring";
+
+const hero = scene3d("hero", {
+  x: 960, y: 540, width: 1920, height: 1080, outTick: END,
+  camera: {
+    target: { x: 0, y: 0.8, z: 0 },
+    fov: 30,
+    orbit: { azimuth: keyed("hero.az", [[0, -20], [END, 340]]), elevation: 12, distance: 6 },
+  },
+  environment: { preset: "studio" },
+  lights: [{ id: "key", type: "directional", direction: { x: -0.4, y: -1, z: -0.5 }, intensity: 2.5, castShadow: true }],
+  objects: [
+    { id: "floor", geometry: { type: "plane", width: 20, height: 20 }, material: { shadowCatcher: true } },
+    {
+      id: "logo",
+      geometry: { type: "extrude", path: logoPath, depth: 0.35, size: 2, bevel: 0.03 },
+      transform: { position: { x: 0, y: 1, z: 0 } },
+      material: { ...materials3d.gold() },
+    },
+  ],
+  effects: { bloom: { intensity: 0.5 }, ambientOcclusion: { radius: 0.5 } },
+});
+```
+
+Units are metres, `y` points up and angles are in degrees. Colours are `"#rrggbb"` or `{ r, g, b, a }` from 0 to 1. Any value can be a plain value or a keyframed track, with the same easing and springs as 2D. Animate an object's `transform` and `material`, not its shape.
+
+## Camera
+
+- `orbit` places the camera at an `azimuth`, `elevation` and `distance` around its `target`. Animate `azimuth` for a turntable.
+- Or give a `position` and a `target`.
+- `fov` is the vertical field of view in degrees. 20–40 suits products.
+- `orthographicHeight` gives an isometric look.
+
+## Objects
+
+Every object has an `id`, a `geometry`, and optionally a `transform`, a `material` and a `parentId`. Children move, turn, scale and hide with their parent. `visible` can be keyframed.
+
+| Geometry | Use it for |
+| --- | --- |
+| `box`, `sphere`, `cylinder`, `cone`, `torus`, `capsule` | Basic shapes. `box` takes a `radius` for rounded edges. |
+| `plane` | Floors, and walls when turned 90° about x. |
+| `lathe` | A profile turned around the y axis: mugs, pots, vases, lampshades. |
+| `tube` | A radius swept along a curve of points: cables, stems, handles, pipes. |
+| `extrude` | A 2D path pushed into depth: logos and wordmarks. |
+| `model` | A `.glb` file, with its textures, clips and shape keys. |
+| `particles` | Sparks, dust, steam, confetti. |
+| `group` | Nothing drawn; a pivot for the objects inside it. |
+
+`aim(from, to)` and `rod(from, to, radius)` from the authoring package point an object at another or place a cylinder between two points.
+
+### Models
+
+```ts
+import { modelAsset } from "@clayzo/animation/authoring";
+
+const robot = modelAsset("robot", "models/robot.glb");
+
+{ id: "robot", geometry: { type: "model", assetId: "robot", fit: 2, animation: { clip: "Wave" } } }
+```
+
+`fit` scales the model's largest side to that many metres and centres it. `animation` plays one of the model's own clips, skinned characters included. `morph: { smile: 1 }` sets a shape key by name. A model's material maps and colour can be overridden from the document.
+
+### Particles
+
+Particles take a `count`, a `lifetime` in seconds and an `emitter` shape (`point`, `sphere`, `box`, `disc` or `ring`). `blending: "additive"` makes light, such as sparks and magic. `"normal"` makes cover, such as dust and confetti.
+
+- `burstAt: 1.2` fires every particle at once, a single time, 1.2 seconds in.
+- `emitting` starts and stops a stream: `keyed("tap", [[0, false], [60, true], [180, false]])`. Particles already in the air keep going.
+- Key the object's `material.opacity` to fade a stream.
+
+Every frame is the same wherever playback starts, so particles scrub and loop cleanly.
+
+### Many copies
+
+`instances` draws one object up to 100,000 times: crowds, forests, debris. Give a `count` and an `area`, or exact `positions`, and vary rotation, scale and colour from a `seed`.
+
+## Materials
+
+Start from a preset in `materials3d` and override what you need:
+
+```ts
+material: { ...materials3d.felt("#86aee6"), sheen: 1 }
+```
+
+Presets: `felt`, `velvet`, `fur`, `fabric`, `plastic`, `rubber`, `clay`, `ceramic`, `metal`, `gold`, `chrome`, `glass`, `wood`, `marble`, `neon`.
+
+- `roughness` (0 mirror to 1 matte), `metalness` (0 or 1), `clearcoat`, and `emissive` with `emissiveIntensity` above 1 for things that glow with bloom.
+- Image maps take an image asset id: `map`, `normalMap`, `roughnessMap`, `metalnessMap`, `aoMap`, `emissiveMap`.
+- `pattern` draws checker, stripes, dots, grid, noise, marble, wood, weave or hexagons with no image, with optional relief.
+- `transmission` makes glass, water and gems, bent by `ior`.
+- `blending: "additive"` adds an object's light instead of covering what's behind it: glows, light shafts, holograms.
+- `shadowCatcher: true` on a floor draws only the shadows on it, so 3D sits on your 2D design.
+- `unlit: true` shows the colour as it is: a screen, a window, a sky card.
+
+## Light and environment
+
+- `environment.preset` sets the soft light and reflections: `studio` (default), `sunset`, `dawn`, `night`, `overcast` or `neutral`.
+- `environment.map` takes a panorama image asset (`.hdr`, `.jpg` or `.png`) to light the scene and show in reflections. With an outdoor `.hdr`, `sun: true` turns its sun into a light that casts matching shadows.
+- `background` is `transparent` (default, so 2D shows through), `environment` or `color`.
+- Lights are `directional`, `point`, `spot` or `area`, up to 8. One light casts the shadow. `area` lights are glowing rectangles, for soft boxes and windows.
+
+## Effects
+
+| Effect | What it does |
+| --- | --- |
+| `ambientOcclusion` | Darkens creases and contact points, so objects sit on the floor. |
+| `depthOfField` | Lens blur. `focusObject` follows an object and can be keyed for a rack focus. |
+| `bloom` | Glow around bright light. |
+| `grade` | `temperature`, `tint`, `contrast`, `saturation`, or a `look`: `punchy`, `soft`, `film`, `vivid` or `muted`. |
+| `toneMapping` | `neutral` (default) keeps brand colours true. `aces` and `agx` are filmic. |
+| `exposure`, `fog`, `vignette`, `grain` | As in photography. |
+
+For a video, set `quality: { detail: "high" }` on the node for smoother shadows and steadier highlights. Leave it off for pieces that play live on the web.
+
+## Custom shaders
+
+`material.shader` runs your own WGSL on an object, lit by the scene's lights and shadows. Write a `surface` function to change colour, roughness, glow or relief, a `displace` function to move vertices, or both. Parameters are keyframable.
+
+```ts
+material: {
+  shader: {
+    params: { tint: "#ff4fa0", bands: 8 },
+    code: `fn surface(s: Surface3D) -> Material3D {
+      var m = s.material;
+      let t = 0.5 + 0.5 * sin(s.local.y * s.params.bands + s.time * 3.0);
+      m.emissive = s.params.tint.rgb * pow(t, 8.0) * 3.0;
+      return m;
+    }`,
+  },
+}
+```
+
+A shader that doesn't compile draws the plain material. Players log the error with your line number, and exports stop with it.
+
+## Interaction
+
+A hit area can follow one 3D object as it and the camera move:
+
+```ts
+{ id: "over-orb", nodeId: "hero", object: "orb", shape: "circle" }
+```
+
+Bind the node's `cameraOrbit` to the pointer to lean the camera toward the cursor. Both work in the web players.
+
+## Where 3D plays
+
+- **Web players** draw 3D with WebGPU, loaded only for documents with a `scene3d` node. For browsers without WebGPU, `clayzo package` records each scene into a `<name>.3d/` folder beside the bundle. Deploy that folder with the `.clayzo` file and those browsers play the scene as video. See [Bundles](/exporting/bundles).
+- **iOS and macOS** draw 3D natively with Metal. Pass a model's `.glb` bytes to the player, or ship them in the bundle.
+- **Exports** draw 3D in a headless browser. `--backend cpu` refuses documents with a 3D scene. Check motion inside a scene with `clayzo render-frame --samples`.
+
+A texture or panorama that can't be loaded stops an export and names the file.
