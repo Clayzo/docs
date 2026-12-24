@@ -39,10 +39,10 @@ All four packages ship together under one version. Keep them on the same version
     `npx clayzo@latest init` installs the packages and the agent skills in your project.
   </Step>
   <Step title="Author with an agent">
-    Your agent writes a TypeScript script that emits an animation document, a JSON file. The types stop it from producing something malformed. The skills stop it from producing something ugly.
+    Your agent writes a TypeScript script that emits an animation document, a JSON file. The types help your agent catch mistakes. The skills guide its choices about timing, composition and playback.
   </Step>
   <Step title="Look at it">
-    `clayzo render-frame` produces a labelled sheet of frames in a second. `clayzo preview` plays the document in a browser tab. Agents use both to check their own work.
+    `clayzo render-frame` produces a labelled sheet of frames. `clayzo preview` plays the document in a browser tab. Agents use both to check their own work.
   </Step>
   <Step title="Ship it">
     `clayzo export` renders video or stills. `clayzo package` bundles the document with its fonts and images so a player can play it anywhere.
@@ -50,5 +50,5 @@ All four packages ship together under one version. Keep them on the same version
 </Steps>
 
 <Info>
-  Authoring, types and validation work offline and without an account. Preview, rendering, review, packaging and export need a sign in. Playback in the browser never contacts Clayzo.
+  Create, preview and export your first animation without an account. If you want to [generate artwork](/authoring/images), sign in when you need it. Each new workspace starts with 50 free credits.
 </Info>

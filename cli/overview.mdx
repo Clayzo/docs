@@ -10,14 +10,17 @@ clayzo <command> [input] [output] [options]
 | Command | What it does | Sign in |
 | --- | --- | --- |
 | [`init`](/cli/init) | Install the Clayzo packages and agent skills in a project | No |
-| [`preview`](/cli/preview) | Serve a browser page that plays a document and exports on the GPU | Yes |
-| [`render-frame`](/cli/render-frame) | Render one frame, a labelled sheet of frames, or the loop seam | Yes |
-| [`review`](/cli/review) | Write a revision-bound review packet | Yes |
+| [`capabilities`](/cli/capabilities) | Find techniques in the installed guide | No |
+| [`inspect`](/authoring/3d-scenes#models) | List a model's clips, bones and shape keys | No |
+| [`shader test`](/cli/shader) | Preview a WGSL shader on a sample scene | No |
+| [`preview`](/cli/preview) | Serve a browser page that plays a document and exports on the GPU | No |
+| [`render-frame`](/cli/render-frame) | Render one frame, a labelled sheet of frames, or the loop seam | No |
+| [`review`](/cli/review) | Write a revision-bound review packet | No |
 | [`analyze`](/cli/analyze) | Estimate the playback cost of a document or bundle | No |
-| [`package`](/cli/package) | Build a portable `.clayzo` bundle | Yes |
-| [`export`](/cli/export) | Export MP4, MOV, GIF, WebM, WebP or a PNG sequence | Yes |
-| [`import-video`](/authoring/video#ready-a-clip) | Ready a video clip for a document | Yes |
-| [`import-svg`](/cli/import-svg) | Turn any SVG into a live, animatable document | Yes |
+| [`package`](/cli/package) | Build a portable `.clayzo` bundle | No |
+| [`export`](/cli/export) | Export MP4, MOV, GIF, WebM, WebP or a PNG sequence | No |
+| [`import-video`](/authoring/video#ready-a-clip) | Ready a video clip for a document | No |
+| [`import-svg`](/cli/import-svg) | Turn any SVG into a live, animatable document | No |
 | [`image generate`](/authoring/images) | Generate an image, a cutout or a layered SVG, paid with credits | Yes |
 | [`image depth`](/authoring/images#add-a-depth-map) | Get a relative depth map or decode a saved pass offline | Yes, except `--decode` |
 | [`image upscale`](/authoring/images#upscale-an-image) | Enlarge an image to 2K, 4K or 8K, paid with credits | Yes |
@@ -25,7 +28,9 @@ clayzo <command> [input] [output] [options]
 | [`image edit`](/authoring/images#edit-a-layered-svg) | Change a layered SVG's text or move its objects | No, except `--relight` |
 | [`image download`](/authoring/images#download-again) | Download a generated image again | Yes |
 | [`credits`](/authoring/images#credits) | Show the credit balance and image prices | Yes |
-| [`doctor`](/cli/doctor) | Show what's installed, sign in, and what is behind | No |
+| `templates search`, `templates show` | Browse templates and read their details | No |
+| `templates add` | Install a template in your project | Yes |
+| [`doctor`](/cli/doctor) | Check installed versions, sign-in status and updates | No |
 | [`update`](/cli/doctor) | Update the CLI, the project's packages and the skills together | No |
 | [`login`](/cli/auth) | Authorize this device through the browser | — |
 | [`logout`](/cli/auth) | Revoke and remove locally stored credentials | — |
@@ -38,7 +43,7 @@ clayzo <command> [input] [output] [options]
 - **Help.** `clayzo <command> --help` prints that command's usage without reading, fetching or authenticating anything. `clayzo --version` prints the version.
 - **Input first, output second.** The document path comes first; the output path, where there is one, second; options after.
 - **Ticks.** Every time option is in ticks, the document's own time base. At the conventional 240 ticks per second and 30 fps, one frame is 8 ticks.
-- **Structured output.** Commands print a JSON result on stdout. For `analyze`, pass `--json` to get JSON instead of the text report. Progress and notices go to stderr, prefixed `[clayzo]`, so stdout stays parseable. Errors are JSON objects with a `code` such as `CLAYZO_AUTH_REQUIRED`.
+- **Structured output.** Most commands print JSON on stdout. For `capabilities` and `inspect`, add `--json`. For `analyze`, pass `--json` to get JSON instead of the text report. Progress and notices go to stderr, prefixed `[clayzo]`, so stdout stays parseable. Errors are JSON objects with a `code` such as `CLAYZO_AUTH_REQUIRED`.
 - **Exit codes.** `0` on success, `1` on an error, `2` when the CLI version is below the minimum the service supports or an update is required, `3` when the workspace needs more [credits](/authoring/images#credits).
 - **Sizes.** `--max-dimension <px>` bounds the longer side of a render; `--full-resolution` renders at the document's size. The two conflict.
 

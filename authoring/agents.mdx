@@ -35,15 +35,18 @@ The installer detects the agents on your machine and asks whether to install for
 
 `npx clayzo doctor --updates` tells you when the installed skills are behind the CLI.
 
-### In Claude
-
-In Claude (claude.ai and the Claude apps), add **Clayzo** from **Customize → Plugins**. Then open the plugin's **Connectors** tab, connect Clayzo and sign in. Claude installs the CLI where it works, renders frames to check its work and hands you the export.
-
-The connector only signs the CLI in. Your animations and exported files aren't sent to Clayzo.
-
 ## Writing a brief
 
-An agent with the skills knows how to build a rounded card, time a stagger, or make a loop seamless. What it can't know is what you want. Cover these in the brief:
+You can start with a single sentence. Describe the change you want the viewer to see.
+
+```text
+Make a launch film for our headphones where the whole city goes quiet
+the instant the ear cups close.
+```
+
+If you have a model, logo or photograph, give your agent the file. For example, it can [inspect a GLB](/authoring/3d-scenes#models) and animate its parts in Clayzo. For an ambitious shot, ask for a short test of the hardest moment before committing to the full sequence. The [capabilities guide](/cli/capabilities) helps the agent find techniques to try.
+
+When you already know what you want, include the details that matter.
 
 - **The subject and the verb.** "Three cards slide in and settle" beats "a nice hero animation".
 - **Canvas and duration.** Width and height in pixels, seconds, and whether it loops.
@@ -60,6 +63,19 @@ Using Clayzo, build the "payment confirmed" microinteraction for our checkout.
 motion: the reduced variant should crossfade instead of popping. Output
 animations/payment-confirmed.json and render a 6-frame sheet.
 ```
+
+## When your agent needs artwork
+
+Your agent can start building and rendering without an account. If a generated image would help, ask which asset it wants to make and how it will move. For example, a separate foreground layer can pass in front of the camera while the skyline stays in the distance.
+
+To use [image generation](/authoring/images), run these commands in the same environment as your agent.
+
+```bash
+npx clayzo login
+npx clayzo credits
+```
+
+New workspaces get a one-time grant of 50 free credits. While you decide, your agent can test the timing and camera movement with temporary shapes.
 
 ## What the agent will do
 

@@ -62,6 +62,14 @@ Every object has an `id`, a `geometry`, and optionally a `transform`, a `materia
 
 ### Models
 
+Bring a model from your 3D tool or asset library. Inspect it locally to find the exact clip names, bones and shape keys before you animate it.
+
+```bash
+clayzo inspect models/robot.glb --fit 2
+```
+
+Use the same `fit` in your scene. Replace `Wave` below with a clip name from the report.
+
 ```ts
 import { modelAsset } from "@clayzo/animation/authoring";
 
@@ -125,6 +133,8 @@ Presets: `felt`, `velvet`, `fur`, `fabric`, `plastic`, `rubber`, `clay`, `cerami
 For a video, set `quality: { detail: "high" }` on the node for smoother shadows and steadier highlights. Leave it off for pieces that play live on the web.
 
 ## Custom shaders
+
+[Test a shader on a sample scene](/cli/shader) to check the effect before you attach it to your model.
 
 `material.shader` runs your own WGSL on an object, lit by the scene's lights and shadows. Write a `surface` function to change colour, roughness, glow or relief, a `displace` function to move vertices, or both. Parameters are keyframable.
 

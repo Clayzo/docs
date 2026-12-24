@@ -3,7 +3,14 @@ title: "Generating images"
 description: "Make the images an animation uses, from your agent, with credits."
 ---
 
-Your agent can generate a photo, an illustration or a texture when a piece needs one, then animate it like any other [image](/authoring/fonts-and-assets#images): move it, mask it, or run effects and custom shaders over it. Clayzo is free; generated images use credits.
+You can animate your own artwork, inspect SVG layers, move objects and decode a saved depth pass without signing in. To generate new artwork, estimate depth, upscale or relight an image, sign in where you run Clayzo.
+
+```bash
+clayzo login
+clayzo credits
+```
+
+Each new workspace starts with **50 free credits**. Check [prices](#credits) before you generate an image.
 
 ## Generate an image
 
@@ -136,7 +143,7 @@ clayzo image download <id> --out assets/marble.png
 
 ## Credits
 
-A credit is $0.01. Every workspace starts with 50, and credits never expire. You're only charged for an image that's delivered; one that fails or is refused costs nothing.
+A credit is $0.01. Credits never expire. You're only charged for an image that's delivered; one that fails or is refused costs nothing.
 
 | | 1K | 2K | 4K | 8K |
 | --- | --- | --- | --- | --- |
@@ -152,5 +159,3 @@ clayzo credits
 ```
 
 Buy credits, or turn on auto top-up, on the [Credits page](https://app.clayzo.com/dashboard/credits). When a workspace runs out, any `clayzo image` command that spends credits exits with code `3` and `CLAYZO_CREDITS_REQUIRED`, with the link to add more.
-
-Generating images needs [`clayzo login`](/cli/auth) or a CI token in `CLAYZO_TOKEN`.
