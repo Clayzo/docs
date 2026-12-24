@@ -23,7 +23,9 @@ description: "The problems people hit, and what they mean."
     Exports don't run bindings; every bound property exports at its keyframed value. Author the resting pose into the timeline and let bindings `add` to it. See [Interactivity](/authoring/interactivity).
   </Accordion>
   <Accordion title="CLAYZO_AUTH_REQUIRED">
-    The command needs a sign in. Run `npx clayzo login`, or set `CLAYZO_TOKEN` in CI. See [Authentication](/authentication).
+    For image generation or other [workspace tasks](/authentication), run `npx clayzo login` where your agent runs Clayzo. In CI, set `CLAYZO_TOKEN` for that step.
+
+    If a local preview or export asks you to sign in, run `npx clayzo doctor` in the project. Check the project version as well as the machine-wide CLI. Run `npx clayzo@latest update` to bring older installations up to date.
   </Accordion>
   <Accordion title="CLAYZO_VERSION_UNSUPPORTED">
     The installed CLI is older than the minimum the service supports. Run the command in the error, usually `npx clayzo update`, which updates the CLI, the project's packages and the skills together.

@@ -3,7 +3,7 @@ title: "Quickstart"
 description: "From an empty project to an exported animation."
 ---
 
-You need Node.js 22.13 or newer, a package manager, and a coding agent such as Claude Code, Cursor or Codex. The steps take about ten minutes.
+You need Node.js 22.13 or newer, a package manager, and a coding agent such as Claude Code, Cursor or Codex. You can follow this guide without a Clayzo account.
 
 <Steps>
   <Step title="Set up the project">
@@ -15,15 +15,8 @@ You need Node.js 22.13 or newer, a package manager, and a coding agent such as C
 
     It detects your package manager, installs `@clayzo/animation` and `@clayzo/webgl-player` as dependencies, installs the `clayzo` CLI for your whole machine or as a dev dependency, and installs the two Clayzo agent skills. Answer the prompts, or pass `--yes` to accept the defaults.
   </Step>
-  <Step title="Sign in">
-    ```bash
-    npx clayzo login
-    ```
-
-    A browser window opens. Approve the device and come back to the terminal. See [Authentication](/authentication) for CI tokens.
-  </Step>
   <Step title="Ask your agent for an animation">
-    Give it a brief with the essentials: what moves, the canvas, the duration, whether it loops, and where it will play. For example:
+    Start with what you want people to see and where it will play. Include any constraints you already know.
 
     ```text
     Create a looping hero animation for our landing page using Clayzo.

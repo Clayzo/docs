@@ -1,0 +1,33 @@
+---
+title: "capabilities"
+description: "Find a technique in the guide that ships with your version of Clayzo."
+---
+
+Run `clayzo capabilities` to see the available topics. Pick a topic to get instructions you or your agent can use in the current project.
+
+```bash
+clayzo capabilities
+clayzo capabilities direction
+clayzo capabilities artwork
+```
+
+For example, suppose you want to fly through a photograph and land on a word. Start with `artwork` to decide which parts of the photo need their own layers. Then look up `parallax` for camera movement or `particles` to make the photo itself form the letters.
+
+| What you want to make | Where to start |
+| --- | --- |
+| A product reveal with moving reflections | `clayzo capabilities scene3d` and `clayzo capabilities materials` |
+| A character using a model you already have | `clayzo capabilities models` and `clayzo capabilities characters` |
+| A logo that changes shape on hover | `clayzo capabilities vectors` and `clayzo capabilities interaction` |
+| A custom 2D effect | `clayzo capabilities sksl` |
+| A moving 3D surface | `clayzo capabilities shaders`, then [test the shader](/cli/shader) |
+
+## Use the guide in a script
+
+Add `--json` to get the topic list or an individual guide as JSON.
+
+```bash
+clayzo capabilities --json
+clayzo capabilities shaders --json
+```
+
+The guide works offline. It describes your installed version of Clayzo. To check a specific asset, [inspect the model](/authoring/3d-scenes#models). To see how a scene runs on a device, preview it there.

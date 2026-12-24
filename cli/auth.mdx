@@ -27,7 +27,7 @@ clayzo token list
 clayzo token revoke <id>
 ```
 
-CI tokens let servers run protected commands without a browser. Set one as `CLAYZO_TOKEN`.
+Set `CLAYZO_TOKEN` for [CI steps that need your workspace](/authentication#ci-and-servers). Local renders and exports need no token.
 
 | Subcommand | Description |
 | --- | --- |
@@ -38,7 +38,7 @@ CI tokens let servers run protected commands without a browser. Set one as `CLAY
 Add `--json` to any of them for pretty-printed JSON.
 
 ```bash
-npx clayzo token create "production exports" --json
+npx clayzo token create "image jobs" --json
 ```
 
 Token management requires a sign in on the machine that runs it.

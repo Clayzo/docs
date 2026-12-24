@@ -1,0 +1,40 @@
+---
+title: "shader test"
+description: "Preview a WGSL shader on a sample scene before adding it to your animation."
+---
+
+You can try a shader locally without creating a project or signing in. Save this as `wave.wgsl`. It moves the surface of a plane up and down in rings.
+
+```wgsl
+fn displace(v: Vertex3D) -> vec3f {
+  let p = v.position;
+  let wave = sin(9.0 * length(p.xz) - 2.0 * v.time);
+  return p + vec3f(0.0, v.params.height * wave, 0.0);
+}
+```
+
+Render a single frame half a second into the preview. The sample scene runs for four seconds at 240 ticks per second.
+
+```bash
+clayzo shader test wave.wgsl wave.png --geometry plane --params '{"height":0.18}' --tick 120
+```
+
+To check how the rings travel, render five points in time to one sheet. Try changing `height` to see how it affects the peaks.
+
+```bash
+clayzo shader test wave.wgsl waves.png --geometry plane --params '{"height":0.18}' --samples 5
+```
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `--geometry` | Choose `sphere` (default), `plane` or `torus`. |
+| `--hook` | Use `material` (default) for `surface`, `displace` or both. Choose `post` for a screen effect or `sky` for the sky. |
+| `--params` | Supply named shader parameters as a JSON object. |
+| `--tick` | Render a single tick from 0 to 959. Single frames report pipeline timings, including drawing and encoding. |
+| `--samples` | Make a sheet instead of selecting a tick. |
+| `--backend` | Choose `auto`, `native` or `gpu`. For displaced planes, the default uses a compatible native build when available and falls back to browser WebGPU. |
+| `--force` | Replace an existing PNG. |
+
+Omit the output path to save a PNG beside the shader with the same base name. Run `clayzo capabilities shaders` for function signatures. Once the preview looks right, use the shader in your [3D scene](/authoring/3d-scenes#custom-shaders).
