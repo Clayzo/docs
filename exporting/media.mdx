@@ -23,7 +23,7 @@ Export renders every frame with the same renderer the CanvasKit player uses, so 
 
 Animated WebP stores a run of identical frames once, and an animation that never changes becomes a still image. It is larger than WebM for long or large animations; for those, WebM or a player on the page is the better fit.
 
-An SVG is one file animated with CSS, with text drawn as outlines, and it takes none of the options below. It matches every frame exactly, so if a document has something SVG can't draw, such as a shader effect or a camera, nothing is written and the command lists those nodes.
+Animated SVG uses CSS and text outlines. If a node can't be represented, the command names it and stops. Check the exported SVG in a browser and keep your source document. Importing the SVG again gives you still artwork.
 
 For a single still, use [`render-frame`](/cli/render-frame) instead.
 
@@ -39,16 +39,20 @@ For a single still, use [`render-frame`](/cli/render-frame) instead.
 | --- | --- |
 | `--max-dimension <px>` | Bound the longer side; the default for exports is the document size |
 | `--full-resolution` | Render at the document's size |
-| `--start <tick> --end <tick>` | Export a tick range |
+| `--start <tick> --end <tick>` | Include both endpoints from 0 through `durationTicks - 1` |
 | `--step <ticks>` | Ticks between frames; default is one frame at the document's frame rate |
 
 ## Speed
 
-Export cost is per layer, not per second. A flat document renders quickly on the CPU. Every node with opacity below 1, every isolated group, every drop shadow and every effect adds an offscreen pass per frame, and glass, refraction and custom shaders are evaluated per pixel. Progress with an estimate prints to stderr.
+Start with `--backend auto`. For supported 3D scenes Clayzo prefers native GPU rendering when installed. It can also use Chrome, Edge, Brave or Chromium for GPU rendering. CPU export works well for many 2D scenes. It can't draw a 3D scene.
 
-Exports render on your GPU when that's faster, in a Chrome, Edge, Brave or Chromium started headless; on effect-heavy documents that is orders of magnitude faster. Without one of those browsers or a hardware GPU, frames render on the CPU. `--backend gpu` or `--backend cpu` forces either. GPU and CPU rasterisation aren't bit-identical, so a GPU export matches the preview rather than a CPU export.
+For footage or heavy effects, compare a short range at your final resolution. Keep the same range and worker count for each run. Check the result visually because edges and shader effects can differ between backends.
 
-`--parallelism <n>` sets the worker threads for CPU rendering.
+```bash
+clayzo export hero.json sample.mp4 --format mp4 --start 0 --end 239 --backend auto
+```
+
+`--parallelism <n>` sets the worker count. Lower it if your machine is short of memory. Use [`--resume`](/cli/export#resume-an-interrupted-export) after an interrupted long export.
 
 ## What an export contains
 

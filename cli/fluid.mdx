@@ -1,0 +1,46 @@
+---
+title: "fluid"
+description: "Simulate smoke, ink or dye and save the result for a video layer."
+---
+
+Two streams of dye meet in the middle of this four-second clip. Save the recipe as `ink.json`.
+
+```json
+{
+  "width": 240, "height": 136, "fps": 30, "frames": 120,
+  "swirl": 4, "drag": 0.2, "fade": 0.1,
+  "emitters": [
+    { "at": [0.12, 0.5], "radius": 0.14, "force": [14, 0], "color": [1, 0.42, 0.12, 1], "to": 2.5 },
+    { "at": [0.88, 0.5], "radius": 0.14, "force": [-14, 0], "color": [0.1, 0.45, 1, 1], "to": 2.5 }
+  ]
+}
+```
+
+```bash
+clayzo fluid ink.json ink.mp4 --size 960x544 --background "#101827"
+```
+
+Add the printed asset to your document's `assets` and reference it from a [video node](/authoring/video#add-a-clip). The simulation runs when you create the clip. The player can seek through it, but the dye won't react to input. For live interaction, try a [shader](/cli/shader).
+
+## Shape the flow
+
+- `at` gives the horizontal and vertical position from 0 to 1, starting at the top left. To move the source, use a list of `[seconds, x, y]` points.
+- `radius` is a fraction of the grid height. Positive `force` values push right and down. Omit `color` to push without adding dye.
+- `from` and `to` control when each emitter runs, in seconds. Increase `swirl` for tighter curls or add `buoyancy` to lift the dye.
+- `width` and `height` set the simulation grid, up to 512 by 512 cells. Changing the grid changes the motion. Change `--size` to resize the output instead.
+
+## Output options
+
+```text
+clayzo fluid <recipe.json> [output.mp4] [options]
+```
+
+| Option | Effect |
+| --- | --- |
+| `--size <WxH>` | Use even dimensions. Defaults to twice the grid size on each axis. |
+| `--background <#RRGGBB>` | Set the background colour. Defaults to black. Quote the value in your shell. |
+| `--document <path>` | Use the document's timing and relative paths. Otherwise Clayzo uses the current directory and 240 ticks per second. |
+| `--id <id>` | Set the asset ID. Defaults to the output name without its extension. |
+| `--force` | Replace an existing output. |
+
+MP4 has no transparency. For a short transparent effect, use `createFluid` and `bakeFluidAtlas` from `@clayzo/animation/authoring`. The frames must fit on one 4,096 by 4,096 pixel sheet. Run `clayzo capabilities fluid` for the TypeScript recipe.

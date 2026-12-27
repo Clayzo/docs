@@ -10,7 +10,9 @@ description: "Requirements, what the initializer installs, and how to install by
 - A browser on the machine, for signing in and for `clayzo preview`.
 - For playback on your site: a browser with WebGL2, which is every current browser.
 
-Nothing else. The CLI carries everything it needs to render frames and video locally, so you don't install a renderer separately and your website never ships it unless you choose the CanvasKit player.
+You can author, track points and export on Windows, Linux and macOS. [`isolate-person`](/cli/isolate-person) uses Apple Vision and needs macOS 12 or later with Swift command line tools. On Windows and Linux, bring a matching mask for [effects behind a subject](/authoring/visual-effects). You can also use a cutout prepared on a Mac.
+
+For live 3D on the web, use WebGPU. Package the [video fallback](/exporting/bundles) for other browsers.
 
 ## The initializer
 

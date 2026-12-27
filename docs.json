@@ -35,6 +35,7 @@
               "authoring/fonts-and-assets",
               "authoring/audio",
               "authoring/video",
+              "authoring/visual-effects",
               "authoring/images",
               "authoring/previewing"
             ]
@@ -86,6 +87,9 @@
               "cli/package",
               "cli/export",
               "cli/import-svg",
+              "cli/isolate-person",
+              "cli/pose",
+              "cli/fluid",
               "cli/doctor",
               "cli/auth"
             ]

@@ -1,0 +1,62 @@
+---
+title: "pose"
+description: "Add a pose or mix motion clips on selected bones of a GLB model."
+---
+
+Use `pose` to add a movement your model doesn't have. The output is a new, self-contained `.glb` with the original clips, node names and bone attachments intact.
+
+## Raise an arm
+
+```bash
+clayzo inspect robot.glb
+```
+
+Use the names from your rig. This example assumes a `Shoulder` and a `Wrist`. Save the following as `clips.json`.
+
+```json
+{
+  "clips": [{
+    "name": "Reach",
+    "layers": [{
+      "keys": [
+        [0, {}, "ease-in-out"],
+        [0.8, { "Shoulder": { "turn": [0, 0, 35] } }, "ease-in-out"],
+        [1.6, {}]
+      ]
+    }]
+  }]
+}
+```
+
+```bash
+clayzo pose robot.glb robot.posed.glb --recipe clips.json --track Shoulder,Wrist
+clayzo inspect robot.posed.glb
+```
+
+Each key gives the time in **seconds**, the pose and an optional easing curve toward the next key. `turn` adds degrees around the bone's local axes. An empty pose returns to the motion underneath. Split turns of 180 degrees or more into smaller steps.
+
+Use the new file as your [model asset](/authoring/3d-scenes#models) and select `animation: { clip: "Reach" }`. Keep the original file and the recipe for the next edit.
+
+## Mix an existing gesture over a walk
+
+For a rig with `Walk` and `Wave` clips, use this recipe to keep the legs walking while the right arm waves.
+
+```json
+{
+  "clips": [{
+    "name": "WalkAndWave",
+    "base": "Walk",
+    "layers": [{ "clip": "Wave", "under": ["RightArm"] }]
+  }]
+}
+```
+
+`under` includes descendants. Use `bones` for individual joints or `except` to leave a branch out. Layers apply in order. Key `weight` between 0 and 1 to fade one in.
+
+| Option | Effect |
+| --- | --- |
+| `--recipe <file>` | Required JSON file listing the clips to create. |
+| `--track <bones>` | Print positions for comma-separated bones at every key, in model units. |
+| `--json` | Print the result as JSON. |
+
+Use `--track` to check where a hand lands. You control the joint angles yourself. Clayzo doesn't solve for a target or enforce contact. Run `clayzo capabilities poses` for the full recipe.

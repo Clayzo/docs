@@ -130,7 +130,7 @@ npx clayzo render-frame animations/bouncing-dot.json sheet.png --samples 4 --max
 | --- | --- |
 | `canvas` | Width, height, pixel aspect ratio, and a background colour that is metadata only |
 | `timing` | `ticksPerSecond`, the playback `frameRate`, `durationTicks` and `displayStartTick` |
-| `assets` | Fonts, images and audio files by id. See [Fonts and assets](/authoring/fonts-and-assets) and [Audio](/authoring/audio) |
+| `assets` | Fonts, images, audio, video, models and point data by ID. See [Fonts and assets](/authoring/fonts-and-assets) and [Audio](/authoring/audio) |
 | `compositions` | Named scenes, each with `nodes` by id and `rootNodeIds` in back-to-front order |
 | `rootCompositionId` | Which composition plays |
 | `interaction` | Inputs, hit areas and bindings. See [Interactivity](/authoring/interactivity) |
@@ -141,6 +141,8 @@ A node is only drawn if it's reachable from `rootNodeIds`. That is how a node us
 ## Time is in ticks
 
 `ticksPerSecond` is the document's time base and 240 is conventional. `frameRate` is what it plays at. Every `inTick`, `outTick` and keyframe `tick` is in ticks. At 240 ticks per second and 30 fps a frame is 8 ticks, so keyframes off that grid land between frames and never display exactly. Author at the frame rate the piece will play at and snap keyframes to it.
+
+For fractional rates, keep the exact ratio, for example `frameRate: { numerator: 30000, denominator: 1001 }`. Leave `--step` unset when exporting at the document rate. Rounding every frame to the same number of ticks can accumulate drift.
 
 ## Animatables
 
@@ -163,6 +165,8 @@ Colours are `{ r, g, b, a }` with channels from 0 to 1, not 0 to 255.
 | `path` | Cubic Bézier contours in local space; `parseSvgPath` turns SVG path data into one |
 | `text` | A run of text in a box, with a font asset or a family name |
 | `image` | An image asset fitted into a box |
+| `video` | [Footage](/authoring/video) in a box, with optional sound |
+| `scene3d` | A [3D scene](/authoring/3d-scenes) with its own camera and lighting |
 | `audio` | Nothing; plays an audio asset in step with the timeline. See [Audio](/authoring/audio) |
 | `group` | Children, drawn in order, sharing a transform; `isolation: true` fades overlapping children as one |
 | `matte` | Uses one node's alpha or luminance to cut another |
@@ -188,7 +192,7 @@ Effects chain: an effect's `inputId` may be another effect. `glass` and `refract
 - **Frames are transparent** wherever nothing is drawn. Draw a full-canvas `rect` first, or exports come out on black.
 - **Node `opacity` below 1 costs an offscreen layer per frame.** Animate `style.fill.opacity` on solid shapes instead, and reserve node `opacity` for groups that must fade as one.
 - **Overlapping children at partial opacity double up** unless the group has `isolation: true`.
-- **A composition needs `width`, `height` and `durationTicks`**, not only `nodes` and `rootNodeIds`.
+- **Keep the root composition in sync.** Match its `width` and `height` to the canvas and its `durationTicks` to `timing.durationTicks`. Change both places when resizing or retiming.
 - **Write the file with `writeFileSync`.** A top-level `await` fails under `tsx` in a CommonJS project, with an error that names esbuild rather than your script.
 - **Text `wrap` defaults to wrapping inside the box.** Set `wrap: "none"` on single lines.
 - **A custom shader sees device pixels.** Its coordinate and its `point` parameters arrive in device pixels; `number` parameters arrive as written. A shader that measures a `number` radius against a `point` centre only looks right at one render size — a preview, a phone at 3× and an export all differ. Declare a `point` parameter with value `{ x: 1, y: 1 }` (it arrives as the render scale) and divide the device-pixel inputs by it, so the shader works in document units everywhere.
@@ -200,4 +204,4 @@ assertValidAnimationDocument(document);   // throws with the node and field
 const stamped = withComputedRevision(document);
 ```
 
-A document's identity is its revision. `clayzo review` binds its findings to one, and the players and exporter treat two documents with the same revision as the same document. A script that writes a document without stamping it hands downstream tools a revision that doesn't match the contents.
+`clayzo review` records the revision it checked. If a manual edit leaves an old revision in the document, the CLI warns and recomputes the revision in memory. Regenerate the document with `withComputedRevision`, review it again and package that revision. Keep the source JSON and its assets for future edits.

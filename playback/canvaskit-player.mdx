@@ -1,6 +1,6 @@
 ---
 title: "CanvasKit player"
-description: "The full-fidelity player. The same renderer the export uses, so playback can't drift from the video."
+description: "Play documents with a wider range of cameras, clips and shader effects."
 ---
 
 ```bash
@@ -18,7 +18,7 @@ Same call as the WebGL player, so the choice between them is one import.
 
 ## Where Skia comes from
 
-This player runs Skia compiled to WebAssembly. That binary is about 8 MB uncompressed and 2.5 MB compressed, so it is not bundled into your JavaScript. By default it's fetched from a version-pinned CDN:
+By default, the player fetches CanvasKit from a version-pinned CDN.
 
 ```text
 https://unpkg.com/canvaskit-wasm@0.42.0/bin/full
@@ -46,7 +46,9 @@ Both files are required, and the `full` build specifically. Serve the `.wasm` wi
 | `canvas` | `HTMLCanvasElement` | The canvas to draw into. Required. |
 | `document` | `AnimationDocument` | The document to play. Required. |
 | `canvasKitUrl` | `string` | Directory serving `canvaskit.js` and `canvaskit.wasm`. Defaults to the pinned CDN. |
-| `loaders` | `PlayerAssetLoaders` | Image, font and audio loaders. See [Fonts and assets](/authoring/fonts-and-assets). |
+| `resolution` | `"document"` or `"display"` | Use document sizing by default or follow the displayed canvas size. |
+| `maxPixelRatio` | `number` | Limit the device pixel ratio in display mode. Defaults to 2. |
+| `loaders` | `PlayerAssetLoaders` | Loaders for embedded assets and external 3D fallback files. See [Fonts and assets](/authoring/fonts-and-assets). |
 | `width`, `height` | `number` | Render surface size. Surface size is the throughput dial on effect-heavy documents. |
 | `autoplay` | `boolean` | Start playing once the first frame is ready. |
 | `loop` | `boolean` | Loop playback. Default on. |
@@ -83,6 +85,14 @@ Documents packaged as `.clayzo` carry their fonts; see [Bundles](/exporting/bund
 
 ## Performance
 
-Rendering is GPU-backed and cost scales with pixel count. A glass-heavy 1920×1080 document draws in a few milliseconds on a laptop GPU. If a page has to run on hardware without WebGL, reduce `width` and `height` or show a poster frame; effect-heavy documents won't hit frame rate on a CPU fallback at any sensible size.
+For responsive layouts, size the canvas with CSS and let the player follow it. Lower `maxPixelRatio` to draw fewer pixels on dense displays. If you self-host CanvasKit, give `canvasKitUrl` the directory containing both files.
 
-Ticks snap to the document's frame grid, so playback draws exactly the frames the export would. A frame that is still in flight is skipped rather than queued, so playback never drifts into slow motion.
+```ts
+const player = await createPlayer({
+  canvas, document, resolution: "display", maxPixelRatio: 2,
+  canvasKitUrl: "/canvaskit",
+});
+player.play();
+```
+
+Check `onFrame` on your target hardware. If the page drops frames, try a smaller display size or a [poster](/cli/package) for off-screen content.

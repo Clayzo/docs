@@ -1,17 +1,18 @@
 ---
 title: "import-svg"
-description: "Turn any SVG into a live, animatable document."
+description: "Import editable artwork and give each file a unique set of IDs."
 ---
 
 ```text
-clayzo import-svg <file.svg> [output.json|.clayzo] [--duration <seconds>] [--no-fonts] [--force]
+clayzo import-svg <file.svg> [output.json|.clayzo] [--duration <seconds>] [--prefix <name>] [--no-fonts] [--force]
 ```
 
-Imports any SVG as an animatable Clayzo document, or as a `.clayzo` bundle if the output ends in `.clayzo`. Logos and icons, Figma and Illustrator exports, and Nano Banana 3 layered SVGs from `clayzo image generate --layers` all work (see [layered SVGs](/authoring/images#layered-svgs)). Vectors, gradients, clip paths, images and text all arrive as live, animatable nodes. Text is editable, in its web font. Masks are mattes and glass and label warps are displacement effects, so they keep working as the artwork moves.
+Import a logo, illustration or [layered SVG](/authoring/images#layered-svgs) as a document. Use a `.clayzo` output to create a bundle. Clayzo imports animated SVGs as still artwork. Keep the original document if you need its keyframes.
 
 | Option | Description |
 | --- | --- |
 | `--duration <sec>` | Length of the timeline in seconds. Default 3. |
+| `--prefix <name>` | Prefix node, asset and object IDs with `<name>-` to avoid collisions between imports. |
 | `--no-fonts` | Don't fetch the Google Fonts imported by `@import` in the SVG. |
 | `--force` | Overwrite the output file if it already exists. |
 
@@ -29,9 +30,16 @@ A layered SVG to a self-contained bundle, with a longer timeline:
 clayzo import-svg assets/nocturne.svg animations/nocturne.clayzo --duration 6
 ```
 
+To combine two imports, give each its own prefix. Copy their assets, nodes and root IDs into your composition and adjust relative asset paths. Each command writes a separate document.
+
+```bash
+clayzo import-svg brand/mark.svg mark.json --prefix mark
+clayzo import-svg brand/type.svg type.json --prefix type
+```
+
 ## Output
 
-JSON with the output path, the assets directory it was written with, and a `summary` of what was imported: the canvas size, `objects`, `textGroups`, `masks`, `displacementFilters` and `fontsImported`. Anything that couldn't be reproduced appears in `warnings`; the rest of the SVG still imports.
+JSON with the output path, the assets directory it was written with, and a `summary` of what was imported: the canvas size, `objects`, `textGroups`, `masks`, `displacementFilters` and `fontsImported`. Read `warnings` and compare the first frame with the original in a browser. Check text styles, shadows and filters in particular.
 
 ```json
 {"command":"import-svg","format":"json","output":"/project/animations/nocturne.json","assets":7,"summary":{"width":1408,"height":792,"objects":["bottle"],"textGroups":["title-nocturne","label-paris"],"masks":["mask-bottle-aperture","mask-outside-bottle","mask-plinth-surface"],"displacementFilters":["crystal-refract-warp","engraved-crystal-warp"],"objectBindings":{"bottle":{"objectNodeId":"object-bottle","matteNodeIds":["matte-bottle-aperture","matte-outside-bottle"],"mapNodeIds":["map-crystal-refract-warp","map-engraved-crystal-warp"],"labelNodeIds":["label-paris"]}}},"warnings":[]}

@@ -1,17 +1,22 @@
 ---
 title: "package"
-description: "Build a portable .clayzo bundle with the document's images, fonts and audio embedded."
+description: "Build a portable .clayzo bundle with the assets your document uses."
 ---
 
 ```text
-clayzo package <document.json> [output.clayzo] [--allow-incomplete] [--no-3d-fallback]
+clayzo package <document.json> [output.clayzo] [--allow-incomplete] [--poster [tick]] [--no-3d-fallback]
 ```
 
-Resolves every image, font and audio asset relative to the document, embeds the bytes, and writes one archive a player can play without any loader configuration. See [Bundles](/exporting/bundles).
+Clayzo resolves asset paths relative to the document. It embeds images, fonts, audio, video, models and point data in the [bundle](/exporting/bundles).
+
+```bash
+clayzo package hero.json hero.clayzo --poster 120
+```
 
 | Option | Description |
 | --- | --- |
-| `--allow-incomplete` | Package even when an asset the document needs can't be found. The bundle will render incompletely; text with no typeface draws nothing. |
+| `--poster [tick]` | Write `hero.poster.webp` beside `hero.clayzo`. The tick defaults to 0. Use the recorded tick as `posterTick` in your player. |
+| `--allow-incomplete` | Continue with missing assets. Use only for a work in progress. |
 | `--no-3d-fallback` | Skip recording 3D scenes into `<name>.3d/`, the folder browsers without WebGPU play instead. |
 
-Without the flag, a missing font, image or audio file fails the command with the asset named. That is the intended place to catch it.
+Fix missing files before shipping. Check model clip names, attachment bones and morph targets against `clayzo inspect`. For 3D, check the packaging warnings and deploy the generated `hero.3d/` directory beside the bundle. Test it in a browser without WebGPU.

@@ -3,24 +3,20 @@ title: "Choosing a renderer"
 description: "Two players, same call. Pick one at integration time and ship only that one."
 ---
 
-Clayzo ships two browser players for the same documents. (For iOS and macOS apps there is one native player; see [iOS and macOS](/playback/ios).) They take the same `createPlayer` call, so switching is one word in an import, but nothing switches between them at runtime: you pick one and ship its bytes.
+Choose one browser player for the documents you ship. For a native Apple app, use the [Swift package](/playback/ios).
 
-| | `@clayzo/webgl-player` | `@clayzo/canvaskit-player` |
+| | [WebGL player](/playback/webgl-player) | [CanvasKit player](/playback/canvaskit-player) |
 | --- | --- | --- |
-| Transfer size | about 290 KB compressed, nothing else to serve | about 2.5 MB compressed, most of it Skia, fetched from a pinned CDN or self-hosted |
-| Coverage | Nearly everything, and measurable per document | Everything the engine can express |
-| Fidelity | Very close to the reference; differences are at antialiased edges | The reference: the same renderer the export uses |
-| Setup | `npm install`, done | Serve two extra files, or use the default CDN |
+| Choose it for | Lightweight playback of known documents | Broader coverage for user-authored documents, effects and composition cameras |
+| Setup | Deploy the JavaScript chunks from your build | Use the default CDN or host the two CanvasKit files |
+| Screen size | Follows the displayed size by default | Opt in with `resolution: "display"` |
+| Live 3D | Requires WebGPU | Requires WebGPU |
 
 ## The rule
 
-**Start with WebGL for websites.** Run `checkCoverage` over every document you ship, ideally in CI. Move to CanvasKit only when coverage reports a document needs it, or when exact export parity is an explicit requirement.
+Start with WebGL for a page with known animations. Run `checkCoverage` on each one. Use CanvasKit if a document needs an unsupported feature. Test text, motion and effects on the devices that matter to your audience.
 
-**Use CanvasKit when you can't enumerate the documents in advance.** A design tool, an editor preview, a gallery of user-authored work: anything where a document you have never seen must render right the first time.
-
-**If you can't decide, ship CanvasKit.** A heavier page is a problem you can measure and fix later. A construct that silently doesn't draw is a bug your users report and you can't reproduce.
-
-Don't make a page able to load both. A page that might need CanvasKit has to be able to fetch it, so the saving is never real for the worst case, and every document would pay an inspection pass before its first frame.
+For a launch video with no interaction, [export an MP4](/exporting/media) and use a video element. For interactive 3D, [package the fallback files](/exporting/bundles#3d-scenes) for visitors without WebGPU. Keep essential controls in 2D.
 
 ## Checking coverage
 
@@ -35,13 +31,14 @@ if (!coverage.supported) {
 
 `reasons` names the constructs in plain words, such as an unsupported effect or a custom shader that doesn't compile with the driver's own message. The usual fix is to change the document rather than the host. The check needs a real WebGL2 context, so run it in a browser or a headless one, not in plain Node.
 
-Register fonts before checking. Text with no font registered is reported as unsupported, which would send every text document to CanvasKit for no reason.
+Register fonts before checking or pass the [bundle loaders](/exporting/bundles#playing-a-bundle) as the second argument to `checkCoverage`. A missing font can otherwise look like a coverage issue.
 
 ## What needs CanvasKit today
 
+- Perspective composition cameras and composition cameras tilted around X or Y. WebGL supports orthographic composition cameras with Z rotation. A camera inside a `scene3d` node is separate.
 - Nested clips.
 - Custom shaders that call the colour-space intrinsics `toLinearSrgb` or `fromLinearSrgb`.
 
-Mattes run in the WebGL player, and so does every other effect, including glass, refraction, displacement maps, dithering, duotone, mesh gradients and custom shaders. Per-pixel effects such as dithering produce a slightly different dot pattern when rendered below the document's resolution; use `resolution: "document"` when that matters.
+You can use mattes, glass, displacement maps and many custom shaders with WebGL. For per-pixel effects such as dithering, compare the displayed size with `resolution: "document"`.
 
 Both players play [audio](/authoring/audio).

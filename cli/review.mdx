@@ -4,11 +4,14 @@ description: "Write a revision-bound review packet: review.json, contact-sheet.p
 ---
 
 ```text
-clayzo review <document.json> [output-directory] [options]
+clayzo review <document.json|.clayzo> <output-directory> [options]
 ```
 
 | Option | Description |
 | --- | --- |
+| `--frames <n>` | Request up to 24 samples. Defaults to 10, or up to 12 to include markers. |
+| `--display-width <px>` | Estimate playback at this laptop display width in CSS pixels. Default 720. |
+| `--backend <auto\|cpu\|gpu\|native>` | Use `auto` or check one backend. |
 | `--backgrounds <a,b,c>` | Backgrounds to render each sample on. Default `checker,light,dark`. |
 | `--max-dimension <px>` | Bound the longer side of each frame. Default 512. |
 | `--full-resolution` | Render at the document's size. Conflicts with `--max-dimension`. |
@@ -21,6 +24,10 @@ clayzo review <document.json> [output-directory] [options]
 | `contact-sheet.png` | Every sample on every background, labelled |
 | `frames/` | The individual frames |
 
-Samples are chosen across the timeline, weighted toward where keyframes are dense. Text documents normally carry a `text.shaping_fallback` diagnostic; it means deterministic glyph measurement was used and is not an error.
+```bash
+clayzo review hero.clayzo review --frames 16 --display-width 960
+```
 
-Run it before shipping rather than after every edit; a frame sheet from [`render-frame`](/cli/render-frame) is the quick check.
+Read both sets of diagnostics even if the command succeeds. Check the contact sheet for missing glyphs, clipped text and unexpected blank frames. If the cost estimate excludes footage or 3D, test playback on the target device.
+
+Run a full review again after any edit. Use [`render-frame --samples`](/cli/render-frame) for a quick check between edits. When you reuse a review directory, Clayzo removes obsolete frames it can verify are unchanged. It keeps edited files and unrelated images.
