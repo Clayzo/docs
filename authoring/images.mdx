@@ -133,6 +133,16 @@ To decode the saved pass again, use the `raw` path from the result. This runs of
 clayzo image depth assets/coast.jpg --decode assets/near.raw.png --out assets/check.png
 ```
 
+## Resume an interrupted job
+
+If generation, depth estimation, upscaling or relighting stops before you receive the result, rerun the same command. Use the same account, workspace, configuration directory and inputs. Clayzo can resume a recorded job. Keep the job ID from the terminal in case you need to [download it](#download-again).
+
+```bash
+clayzo image generate "a teal glass marble on a white studio sweep" --out assets/marble.png
+```
+
+Use `--force` to replace a local file. Use `--fresh` only when you intend to start another paid job. If you changed machines or cleared your local configuration, check for the original job before starting another one.
+
 ## Download again
 
 If a download is interrupted, fetch the same image again at no cost, for a day:

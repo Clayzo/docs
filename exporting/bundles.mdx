@@ -1,21 +1,24 @@
 ---
 title: "Bundles (.clayzo)"
-description: "Package a document with its fonts, images and audio so it plays anywhere."
+description: "Ship a document with its assets and serve the right 3D files to each browser."
 ---
 
-A `.clayzo` file is a document plus every font, image and audio file it references, in one archive. A bundle needs no asset URLs and no font loaders: hand it to a player and it plays.
+A `.clayzo` bundle contains the document and its assets, including video, models and point sets. A web deployment can also include a poster and a separate directory of 3D fallback videos.
 
 ## Packaging
 
 ```bash
-npx clayzo package animations/hero.json animations/hero.clayzo
+npx clayzo package animations/hero.json animations/hero.clayzo --poster 120
 ```
 
 Packaging resolves each asset's `uri` relative to the document, embeds the bytes, and records a manifest. It refuses to build a bundle whose text would render as nothing, so a missing font fails here rather than on someone's screen. `--allow-incomplete` overrides that for deliberate partial packaging.
 
-From a script, the same operation is one call:
+Use [`--poster`](/cli/package) to show a still while the player starts. Keep the recorded tick and the poster together.
+
+To create the archive in a script, supply the asset bytes yourself. Use the CLI when you also need 3D fallback videos or a poster.
 
 ```ts
+import { writeFileSync } from "node:fs";
 import { packageClayzoBundle } from "@clayzo/animation/authoring";
 
 const packaged = await packageClayzoBundle(document, {
@@ -34,14 +37,23 @@ writeFileSync("hero.clayzo", packaged.bytes);
 import { readClayzoBundle } from "@clayzo/animation/bundle";
 import { createPlayer } from "@clayzo/webgl-player";
 
-const bytes = new Uint8Array(await (await fetch("/animations/hero.clayzo")).arrayBuffer());
-const { document, imageAssetLoader, fontAssetLoader, familyFontLoader, audioAssetLoader, videoAssetLoader } =
-  await readClayzoBundle(bytes);
+const canvas = document.querySelector("canvas")!;
+const response = await fetch("/animations/hero.clayzo");
+if (!response.ok) throw new Error("Missing animation");
+const bundle = await readClayzoBundle(new Uint8Array(await response.arrayBuffer()));
 
 const player = await createPlayer({
   canvas,
-  document,
-  loaders: { imageAssetLoader, fontAssetLoader, familyFontLoader, audioAssetLoader, videoAssetLoader },
+  document: bundle.document,
+  loaders: {
+    ...bundle,
+    scene3dFallbackLoader: async ({ uri }) => {
+      const file = await fetch(new URL(uri, response.url));
+      if (!file.ok) throw new Error("Missing 3D fallback " + uri);
+      return new Uint8Array(await file.arrayBuffer());
+    },
+  },
+  onError: console.error,
   loop: true,
 });
 player.play();
@@ -56,15 +68,18 @@ A document with a [3D scene](/authoring/3d-scenes) plays it with WebGPU. For bro
 ```text
 animations/
   hero.clayzo
+  hero.poster.webp
   hero.3d/
 ```
 
-Deploy the `.3d` folder next to the `.clayzo` file. Browsers without WebGPU play each scene from the folder as a video, without pointer camera turns or interaction changes. Browsers with WebGPU don't download it. Use `--no-3d-fallback` to skip the folder; those browsers then leave the scene's box empty.
+Deploy the whole `.3d/` folder beside the bundle. With the [custom element](/playback/webgl-player#embed-a-bundle-without-react), the player resolves fallback URLs relative to the bundle. In the example above, `response.url` does the same for a custom host.
+
+Without WebGPU, visitors see a video of each 3D scene. The 2D controls remain live. Camera turns and hit areas inside the recorded scene can't react to input. Skip the folder with `--no-3d-fallback` only if you can require WebGPU or provide an alternative.
 
 ## When to use a bundle
 
-- **Interactive pieces.** Interactivity has no video representation, so an interactive animation is always a document plus a player, and a bundle is the portable form of that.
-- **Anything with fonts.** A bundle ends the font problem, for the WebGL and the CanvasKit player alike.
-- **Handing an animation to another team.** One file, the exact reviewed revision, plays the same everywhere.
+- **Interactive pieces.** Keep the timeline, inputs and state machine together.
+- **Documents with fonts.** Include the actual faces and check the characters in the destination player.
+- **Sharing a reviewed animation.** Deliver the bundle and its companion files from the same revision.
 
-Serve bundles as static files with a long cache lifetime. They are ordinary ZIP archives, so they compress well and any CDN handles them.
+When you update a bundle, publish its matching files together. Use a versioned directory if your site caches animations for a long time. Check the fallback on a browser without WebGPU before shipping.

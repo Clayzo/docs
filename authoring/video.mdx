@@ -3,17 +3,23 @@ title: "Video"
 description: "Put footage in a document, with animation on top."
 ---
 
-A `video` node plays a clip in step with the timeline. It draws like an image and its sound plays like an [audio](/authoring/audio) node's. The web players play it, and video, GIF, WebP and PNG exports include it.
+A `video` node plays a clip in time with your animation. You can trim it, freeze it or use it as a moving mask. The web players and media exports can play the clip's sound. For [native playback](/playback/ios), add sound as a separate audio node.
 
 ## Ready a clip
 
 ```bash
-clayzo import-video footage/hero.mov --document hero.json
+clayzo import-video footage/hero.mov footage/hero.mp4 --document hero.json --id hero
 ```
 
-It prints the `video` asset to add to the document's `assets`. Clips that every browser can show exactly are used as they are. A clip with a variable frame rate, HDR, or HEVC or ProRes, which is most phone and screen-recording footage, is encoded to an H.264 MP4 beside it. If it can't tell a clip's frame rate, it asks you to pass `--fps`.
+Use the reported `output` path and add the printed `asset` to your document. Clayzo can use an already compatible clip as it is. When it needs to convert variable-rate, HDR, HEVC or ProRes footage, it writes constant-rate SDR H.264. If you omit the output path, the converted file defaults to `<clip>.web.mp4`.
+
+- `--document` sets the base for relative paths and the tick rate. You can name a document you haven't created yet. Clayzo uses 240 ticks per second and leaves the document for you to write.
+- Pass `--fps 30` or `--fps 30000/1001` to choose the rate for conversion.
+- Check the first and last pictures and audio sync after conversion. If Clayzo rejects a speed change or an edit that would shift audio, flatten the picture and sound together in your editor and import that file.
 
 ## Add a clip
+
+For a converted `footage/hero.mp4` at least six seconds long, start two seconds in and play four seconds at 240 ticks per second.
 
 ```ts
 import { readFileSync } from "node:fs";
@@ -44,4 +50,4 @@ const shot = video("shot-a", {
 
 Cut between shots by giving clips adjacent `inTick` and `outTick`. Mask footage with a matte, and put titles, glass and shaders over it as later nodes.
 
-The [iOS player](/playback/ios) doesn't draw footage yet.
+For a black-and-white mask, use a **luma** matte. White reveals the subject and black hides it. An alpha matte reads transparency, so both colours in an opaque MP4 would reveal the image. See [Track graphics in footage](/authoring/visual-effects).

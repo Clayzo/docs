@@ -11,7 +11,7 @@ A document that validates is not a document that looks right. Look at frames aft
 npx clayzo render-frame animations/hero.json sheet.png --samples 6 --max-dimension 320
 ```
 
-Six ticks spread evenly across the document, laid out as one labelled sheet. This is the default check: it costs about as much as a single frame, and it shows whether anything moves. `--max-dimension` bounds the longer side, and 320 is enough to judge composition and motion.
+Check six samples across the document. Use `--max-dimension` to bound each frame's longer side. Add `--start` and `--end` to focus on a transition.
 
 One exact frame:
 
@@ -39,7 +39,7 @@ Serves one page: the document playing, scrubbable, with an export panel. Open th
 | Shift-drag the timeline | Set an export range |
 | M | Turn sound off or on, for a document with [audio](/authoring/audio) |
 
-The preview is the fastest way to export anything with glass, refraction or a custom shader, because frames are rendered on your GPU instead of interpreted per pixel in Node. The rest of the pipeline is the same. See [Exporting media](/exporting/media).
+The preview can export on the browser's GPU. For native 3D or long exports with resume support, use [`clayzo export`](/exporting/media).
 
 The server holds a port until it's stopped, and prints its process id for exactly that:
 
@@ -79,4 +79,4 @@ const coverage = await checkCoverage(document);
 if (!coverage.supported) console.warn(coverage.reasons.join("; "));
 ```
 
-An unsupported construct is not an error at play time. The node is not drawn, and nobody finds out until a user does. Run this check in CI over everything you ship.
+Check coverage before you create the player. Unsupported composition cameras can prevent the player from starting. Use the [CanvasKit player](/playback/canvaskit-player) for perspective or X and Y camera rotations. Check 3D fallback playback separately on a browser without WebGPU.

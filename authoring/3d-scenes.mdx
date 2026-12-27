@@ -10,8 +10,10 @@ Use it for 3D logos and wordmarks, product shots from a `.glb` model, objects th
 ## A first scene
 
 ```ts
-import { scene3d, materials3d, keyed } from "@clayzo/animation/authoring";
+import { scene3d, materials3d, keyed, parseSvgPath } from "@clayzo/animation/authoring";
 
+const END = 960;
+const logoPath = parseSvgPath("M0 0 H80 L120 60 L80 120 H0 L40 60 Z").path;
 const hero = scene3d("hero", {
   x: 960, y: 540, width: 1920, height: 1080, outTick: END,
   camera: {
@@ -42,6 +44,8 @@ Units are metres, `y` points up and angles are in degrees. Colours are `"#rrggbb
 - Or give a `position` and a `target`.
 - `fov` is the vertical field of view in degrees. 20–40 suits products.
 - `orthographicHeight` gives an isometric look.
+
+To attach a 3D object to a moving shot, use [camera matching](/authoring/visual-effects#match-the-shot) with measured points.
 
 ## Objects
 
@@ -75,10 +79,45 @@ import { modelAsset } from "@clayzo/animation/authoring";
 
 const robot = modelAsset("robot", "models/robot.glb");
 
-{ id: "robot", geometry: { type: "model", assetId: "robot", fit: 2, animation: { clip: "Wave" } } }
+const actor = {
+  id: "robot",
+  geometry: { type: "model", assetId: "robot", fit: 2, animation: { clip: "Wave" } },
+  material: { color: "#ffffff" },
+} as const;
 ```
 
 `fit` scales the model's largest side to that many metres and centres it. `animation` plays one of the model's own clips, skinned characters included. `morph: { smile: 1 }` sets a shape key by name. A model's material maps and colour can be overridden from the document.
+
+Match clip, bone and shape key names exactly. A `morph` value replaces the clip's weight for that shape. Keep each skin within 256 joints. Use [`clayzo pose`](/cli/pose) to add a custom gesture or layer upper-body motion over a walk.
+
+### Bake physics into a model
+
+Simulate a collision once in your authoring script. The player reads the resulting GLB as an ordinary animation. This example sends a ball into a box.
+
+```ts
+import { writeFileSync } from "node:fs";
+import { bakedGeometry, modelAsset } from "@clayzo/animation/authoring";
+import { bakeRigidClip, simulateRigidBodies } from "@clayzo/animation/simulation";
+
+const track = simulateRigidBodies({ seconds: 3, floor: 0, bodies: [
+  { id: "box", shape: { type: "box", width: 0.5, height: 0.5, depth: 0.5 }, position: { x: 0, y: 0.25, z: 0 } },
+  { id: "ball", shape: { type: "sphere", radius: 0.3 }, position: { x: -3, y: 1, z: 0 }, velocity: { x: 7, y: 1, z: 0 }, density: 4 },
+] });
+const baked = bakeRigidClip({ track, parts: [{ id: "box", material: { color: "#f3a712" } }, { id: "ball", material: { color: "#30343b" } }] });
+writeFileSync("crash.glb", baked.bytes);
+
+const crash = modelAsset("crash", "crash.glb");
+const geometry = bakedGeometry("crash", baked);
+```
+
+Add `crash` to the document's assets. Use `geometry` on a scene object. To retime the impact, key the clip's `time` in seconds. The simulation stays the same.
+
+Use `simulateRigidBodies` for spheres and boxes. For a draped sheet, pass the result of `simulateCloth` to `bakeMeshClip`. Cloth collides with the shapes you supply but won't push them back. Check contacts in your export and reduce mesh density if the model is too large for your page.
+
+```bash
+clayzo capabilities physics
+clayzo inspect crash.glb
+```
 
 ### Particles
 
@@ -89,6 +128,8 @@ Particles take a `count`, a `lifetime` in seconds and an `emitter` shape (`point
 - Key the object's `material.opacity` to fade a stream.
 
 Every frame is the same wherever playback starts, so particles scrub and loop cleanly.
+
+For large effects, keep each emitter within 200,000 particles, each point set within one million points and the combined total for emitters and point fields within two million particles. Start smaller and measure on the slowest device you support. For a baked ink or smoke layer, try [`clayzo fluid`](/cli/fluid).
 
 ### Many copies
 
@@ -118,6 +159,27 @@ Presets: `felt`, `velvet`, `fur`, `fabric`, `plastic`, `rubber`, `clay`, `cerami
 - `environment.map` takes a panorama image asset (`.hdr`, `.jpg` or `.png`) to light the scene and show in reflections. With an outdoor `.hdr`, `sun: true` turns its sun into a light that casts matching shadows.
 - `background` is `transparent` (default, so 2D shows through), `environment` or `color`.
 - Lights are `directional`, `point`, `spot` or `area`, up to 8. One light casts the shadow. `area` lights are glowing rectangles, for soft boxes and windows.
+
+### Reflect a light card outside the shot
+
+For a coloured stripe on a shiny product, add a card to the environment. Set `origin` near the product and point the card's normal toward it.
+
+```ts
+import { reflectionSky } from "@clayzo/animation/authoring";
+
+const environment = {
+  background: "transparent",
+  shader: reflectionSky({
+    origin: { x: 0, y: 1, z: 0 },
+    cards: [{
+      center: { x: 2, y: 1, z: 0 }, normal: { x: -1, y: 0, z: 0 },
+      width: 0.6, height: 3, color: "#ff4422", intensity: 3,
+    }],
+  }),
+} as const;
+```
+
+All objects share the same viewpoint for these reflections. Cards can tint diffuse lighting. They don't cast shadows or account for other objects blocking them.
 
 ## Effects
 
@@ -162,12 +224,12 @@ A hit area can follow one 3D object as it and the camera move:
 { id: "over-orb", nodeId: "hero", object: "orb", shape: "circle" }
 ```
 
-Bind the node's `cameraOrbit` to the pointer to lean the camera toward the cursor. Both work in the web players.
+Bind the node's `cameraOrbit` to the pointer to lean the camera toward the cursor. Live 3D input needs WebGPU in the browser. Use a 2D hit area for controls that must also work with the fallback video.
 
 ## Where 3D plays
 
 - **Web players** draw 3D with WebGPU, loaded only for documents with a `scene3d` node. For browsers without WebGPU, `clayzo package` records each scene into a `<name>.3d/` folder beside the bundle. Deploy that folder with the `.clayzo` file and those browsers play the scene as video. See [Bundles](/exporting/bundles).
 - **iOS and macOS** draw 3D natively with Metal. Pass a model's `.glb` bytes to the player, or ship them in the bundle.
-- **Exports** draw 3D in a headless browser. `--backend cpu` refuses documents with a 3D scene. Check motion inside a scene with `clayzo render-frame --samples`.
+- **Exports** use the native GPU backend for supported scenes when available, or a compatible browser. `--backend cpu` refuses documents with a 3D scene. Check motion inside a scene with `clayzo render-frame --samples`.
 
 A texture or panorama that can't be loaded stops an export and names the file.

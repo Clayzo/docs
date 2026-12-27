@@ -1,66 +1,79 @@
 ---
 title: "iOS and macOS"
-description: "Play documents natively in Swift apps. One Swift package, about 1.4 MB, no web view."
+description: "Play a bundle in SwiftUI, UIKit or AppKit, including video mattes and interactive states."
 ---
 
-Clayzo plays documents natively on iOS and macOS through a Swift package. It draws with Metal, runs the same engine as the browser players, and takes the same documents and `.clayzo` bundles. There is no web view and nothing to fetch at runtime.
-
-| | |
-| --- | --- |
-| Package | `https://github.com/Clayzo/clayzo-swift` |
-| Adds to your app | about 1.4 MB |
-| Requires | iOS 16 or macOS 13 |
-| Plays | documents (`.json`) and bundles (`.clayzo`), including interactive ones |
-
-Versions match the npm packages: `clayzo-swift` 0.3.6 plays what `clayzo` 0.3.6 authors and packages.
+Use the [Swift package](https://github.com/Clayzo/clayzo-swift) for native playback on **iOS 16 or later** and **macOS 13 or later on Apple silicon**. You can play a document prepared on Windows, Linux or macOS.
 
 ## Install
 
-In Xcode, choose **File → Add Package Dependencies** and enter `https://github.com/Clayzo/clayzo-swift`. Pick **Up to Next Major** from 0.3.6 and add the `Clayzo` library to your app target.
+Check the project CLI version and package the document.
 
-In a `Package.swift`:
-
-```swift
-dependencies: [
-  .package(url: "https://github.com/Clayzo/clayzo-swift.git", from: "0.3.6")
-],
-targets: [
-  .target(name: "MyApp", dependencies: [
-    .product(name: "Clayzo", package: "clayzo-swift")
-  ])
-]
+```bash
+npx clayzo --version
+npx clayzo package animations/hero.json animations/hero.clayzo
 ```
 
-Xcode downloads the package and its engine once and verifies its checksum. No other tools, and nothing to install on your machine.
+In Xcode, choose **File → Add Package Dependencies** and enter `https://github.com/Clayzo/clayzo-swift`. Select **Exact Version** and match the version you used to package the animation. Add `Clayzo` to your app target and `hero.clayzo` to its resources.
 
 ## Play a bundle
 
-Package the document with the CLI, add the `.clayzo` file to your app's resources, and play it:
-
-```bash
-npx clayzo package animations/hero.json animations/hero.clayzo
-```
+Create one document per player. Keep it in state so SwiftUI can update the view without restarting the animation or resetting the current state. Pass the local resource URL to `HeroView`.
 
 ```swift
 import Clayzo
 import SwiftUI
 
 struct HeroView: View {
-  let bundle = try! ClayzoBundle(contentsOf: Bundle.main.url(forResource: "hero", withExtension: "clayzo")!)
+  let url: URL
+  @State private var loaded: (bundle: ClayzoBundle, document: ClayzoDocument)?
+  @State private var errorMessage: String?
 
   var body: some View {
-    try! ClayzoPlayer(bundle: bundle)
+    Group {
+      if let loaded {
+        ClayzoPlayer(document: loaded.document, images: loaded.bundle.images,
+                     audio: loaded.bundle.audio, models: loaded.bundle.models,
+                     points: loaded.bundle.points, label: "Backup status")
+          .onComplete { state in print("Finished", state.name) }
+          .onPlayerError { error in print(error) }
+      } else if let errorMessage {
+        Text(errorMessage)
+      } else {
+        ProgressView()
+      }
+    }
+    .task {
+      guard loaded == nil else { return }
+      do {
+        let bundle = try ClayzoBundle(contentsOf: url)
+        loaded = (bundle, try ClayzoDocument(bundle: bundle))
+      } catch {
+        errorMessage = error.localizedDescription
+      }
+    }
   }
 }
 ```
 
-A bundle carries its fonts, images and audio, so this is the whole integration. The player sizes itself to the document's aspect ratio and starts playing, looping, as soon as it appears. A document with [audio](/authoring/audio) starts muted; pass `isMuted: false` to hear it. See [Bundles](/exporting/bundles) for what goes into one.
+If the URL can change, use `HeroView(url: url).id(url)` to load a new document for the new resource. For a remote bundle, download the bytes and use `try ClayzoBundle(data: data)`. Audio starts muted.
 
-You can also fetch a bundle over the network and pass the bytes to `ClayzoBundle(data:)`; the file format is the same one the browser players load.
+## Play video and mattes
+
+Use [`clayzo import-video`](/authoring/video#ready-a-clip) to prepare upright, constant-rate SDR H.264 footage. Native playback reads local MP4 or MOV bytes. A bundle supplies the bytes for you. For a loose document, pass them by asset ID.
+
+```swift
+let document = try ClayzoDocument(json: json, videos: ["clip": mp4Bytes])
+```
+
+- Put sound in a separate [audio node](/authoring/audio). Native playback draws the picture track silently.
+- Use a luma matte for a grayscale mask. A [cutout prepared on a Mac](/cli/isolate-person) plays without running person detection on the device.
+- Keep each file within 128 MiB and each frame within 2,073,600 pixels, with neither side over 4,096 pixels. Limit the shot to four simultaneous video pictures, counting video mattes.
+- Check `.onPlayerError` or `view.onError` and `view.lastStats.unsupported["video-unavailable"]`. Missing pictures can leave a layer blank. Test cold seeks and playback on a target device.
 
 ## Play a document
 
-A document with no fonts or images needs only its JSON:
+For a document without external assets, supply its JSON.
 
 ```swift
 let document = try ClayzoDocument(json: Data(contentsOf: url))
@@ -108,7 +121,8 @@ Documents that declare [interactivity](/authoring/interactivity) respond to touc
 Hit-area events arrive as they happen:
 
 ```swift
-ClayzoPlayer(bundle: bundle)
+ClayzoPlayer(document: document, images: bundle.images, audio: bundle.audio,
+             models: bundle.models, points: bundle.points)
   .onInteractionEvent { event in
     if event.kind == .click { select(event.hitAreaId) }
   }
@@ -125,17 +139,42 @@ player.fire("pulse")
 
 A number input is clamped to the range the document declares. Values are `.number`, `.boolean`, `.point(x, y)` or `.color(r, g, b, a)`.
 
+## States and accessibility
+
+For a document with a `done` state, listen for transitions and change the state from your app.
+
+```swift
+player.onStateChange = { change in print(change.from.name, change.to.name) }
+player.setState("done")
+```
+
+Set `player.label` to a localized description or mark the view `decorative`. For a single action, route `onAccessibilityActivate` to the same action as a click. Give separate actions their own native controls. Keep `player.reducesMotion` in sync with the system preference. States still accept input with reduced motion enabled.
+
+## Drive the clock yourself
+
+For a test or an external clock, switch to manual mode before loading. Steps draw silently. Use a view with nonzero bounds.
+
+```swift
+let player = try ClayzoPlayerView.make(frame: CGRect(x: 0, y: 0, width: 400, height: 160))
+player.isManuallyDriven = true
+try player.load(bundle)
+if player.step() {
+  player.step(by: 1.0 / 60.0)
+}
+player.isManuallyDriven = false
+```
+
+A `false` result means the player couldn't submit a frame. Check for errors. If video is still loading, retry `step()` later with zero elapsed time. Keep `isPlaying` on to advance time. Split intervals longer than one second into smaller steps for documents with bindings.
+
 ## Size and App Clips
 
-The package adds about 1.4 MB to an app, so it fits comfortably inside an App Clip's budget. Documents are separate: a bundle's size is its images, fonts and audio. Package images at the size they are displayed rather than at their source resolution, and consider fetching bundles at runtime instead of shipping them in the clip — the limit applies to the installed clip, not to what it downloads.
+Compare stripped release builds with and without the package and your bundles. Measure the app you plan to ship. Resize assets for the intended display and consider downloading large bundles on demand.
 
 ## What renders
 
-Everything the WebGL player draws: shapes, paths, text, images, gradients, clips, mattes, blend modes, blur and drop shadow, glass, refraction, dithering, duotone, pixelation, mesh gradients and custom shaders — including shaders that call `toLinearSrgb` and `fromLinearSrgb`.
-
 3D scenes draw natively with Metal. Pass a model's `.glb` bytes to the player, or ship them in the bundle.
 
-Not yet: Lottie nodes and a second finger (the first touch is the pointer).
+The Swift package uses the first touch as the pointer. It doesn’t play Lottie nodes.
 
 Two things to know when authoring for phones:
 

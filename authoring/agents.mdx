@@ -64,6 +64,14 @@ motion: the reduced variant should crossfade instead of popping. Output
 animations/payment-confirmed.json and render a 6-frame sheet.
 ```
 
+## Brief your agent on a video effect
+
+Give the agent the source footage, the delivery target and a way to check the result.
+
+> Track the badge on the presenter's jacket in `plate.mp4`. Put a gold ring around it, using `mask.mp4` to hide the far side. Show me the frames where tracking loses the badge before interpolating. Keep the original audio for the launch video. For the interactive version, keep the button live even without WebGPU.
+
+Point your agent to [tracking and mattes](/authoring/visual-effects). If you don't have a mask, ask the agent to [isolate the presenter](/cli/isolate-person) on a Mac, or start with a front-only overlay. For a rigged character, ask it to [inspect the model and add a pose](/cli/pose) before staging the shot.
+
 ## When your agent needs artwork
 
 Your agent can start building and rendering without an account. If a generated image would help, ask which asset it wants to make and how it will move. For example, a separate foreground layer can pass in front of the camera while the skyline stays in the distance.

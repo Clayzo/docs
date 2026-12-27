@@ -5,13 +5,11 @@ description: "How text finds its font, how images are referenced, and how to mak
 
 ## Fonts
 
-Text draws nothing without a font. There is no substitution and no error: the text run is simply absent while everything else renders. This is the single most common way a Clayzo document goes wrong, so it's worth understanding.
-
-A text run finds its typeface one of two ways:
+Declare a font for each text run. A required font that the CLI can't resolve can stop packaging or export. A font can also load successfully and still lack the characters you need.
 
 | The run has | Resolved by | Works everywhere |
 | --- | --- | --- |
-| `fontAssetId` pointing at a `font` asset in the document | The asset's file | **Yes** |
+| `fontAssetId` pointing at a `font` asset in the document | The asset's file | Where you ship the file with the document |
 | Only a `fontFamily` name such as `"Inter"` | Whatever the environment can supply | Only where that family is available |
 
 **Embed fonts as assets.** Put the file next to the document and declare it:
@@ -22,22 +20,31 @@ A text run finds its typeface one of two ways:
     "id": "manrope",
     "type": "font",
     "uri": "fonts/Manrope-ExtraBold.ttf",
-    "mimeType": "font/ttf"
+    "family": "Manrope",
+    "weight": 800,
+    "style": "normal"
   }
 }
 ```
 
 Then reference it from the text run with `fontAssetId: "manrope"`. The `uri` resolves relative to the document on disk, so preview, export and packaging all find it.
 
-Things to know:
+Choose a font you can distribute. For a variable font, set `fontWeight` within the face's supported range. For a static font, supply the matching weight. Include the actual font files in the bundle even when you have the family installed locally.
 
-- Use a permissively licensed face (an OFL family such as Manrope or Inter) that you can ship. A system font renders on your machine but can't be embedded, and fails everywhere else.
-- With a variable font, `fontWeight` sets its weight: one file covers every weight on its weight axis, and a value outside the axis's range is clamped to it.
-- A static font draws at its own weight. At a `fontWeight` of 600 and above, a face lighter than semibold is given a synthetic bold; a bold face is drawn as it is.
-- A glyph the face lacks draws as a hollow box. Stay within the face's character set.
-- Text is kerned from the font. Complex scripts, right-to-left text and ligatures aren't shaped: each character draws as one glyph, left to right. The `text.shaping_fallback` diagnostic is normal and means exactly this.
+## Write and animate multilingual text
 
-Family names still work locally, where the CLI can read installed fonts, and in the browser when you supply a loader (see below). A brand face you can't ship is the usual reason to use one.
+Use a font with coverage for your script. For example, put a font with Arabic glyphs in `fonts/` and reference its asset ID in your run.
+
+```ts
+const arabic = {
+  id: "arabic", type: "font", family: "Noto Sans Arabic",
+  style: "normal", weight: 400, uri: "fonts/NotoSansArabic-Regular.ttf",
+} as const;
+```
+
+Clayzo shapes joined letters and reorders mixed-direction text. Leave `direction` on `"auto"` or set `"rtl"` or `"ltr"` on the text node. Choose alignment separately. Letter animations move related glyphs together so a vowel sign stays with its consonant.
+
+Review the result in the destination player. Look for `text.glyph_missing` in [review diagnostics](/cli/review). Supply a different face for the affected run, since Clayzo doesn't automatically switch fonts for individual characters. If you see `text.complex_shaping_unavailable`, check the font and player files before shipping.
 
 ## Images
 
@@ -91,14 +98,14 @@ await createPlayer({
 });
 ```
 
-Wire this up in development. It is the only signal you get.
+Use this callback during development and inspect the text in a packaged build.
 
 ## Make it portable
 
-A `.clayzo` bundle embeds the document with every font, image and audio file it uses, so no loader configuration is needed anywhere:
+Package the document to ship the font files alongside your artwork.
 
 ```bash
 npx clayzo package animations/hero.json animations/hero.clayzo
 ```
 
-Packaging refuses to build a bundle whose text would render as nothing, which makes it the cheapest place to catch a missing font. See [Bundles](/exporting/bundles).
+Check the packaging report for missing files. Pass the bundle's loaders to your player and deploy any companion 3D files. See [Bundles](/exporting/bundles).

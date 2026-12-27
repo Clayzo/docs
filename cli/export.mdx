@@ -22,7 +22,7 @@ See [Exporting media](/exporting/media) for guidance on formats, quality and spe
 | `--encoder <auto\|hardware\|x264\|videotoolbox\|nvenc\|qsv\|vaapi\|amf\|mf>` | H.264 encoder for MP4. `auto` uses x264. `hardware` tries your platform's encoders and falls back to x264 if none passes the initial check. Quality can differ. A named hardware encoder needs matching hardware and FFmpeg support. |
 | `--target <default\|instagram>` | `instagram` prepares an MP4 for upload at quality 92 with a peak bitrate of 25 Mb/s. |
 | `--resume` | [Resume an interrupted export](#resume-an-interrupted-export) for MP4, MOV or WebM. |
-| `--start <tick> --end <tick>` | Export a tick range instead of the whole document. |
+| `--start <tick> --end <tick>` | Include both endpoints. Use 0 through `durationTicks - 1`. |
 | `--step <ticks>` | Ticks between frames. Default: one frame at the document's frame rate. |
 | `--parallelism <n>` | Worker threads for frame rendering. |
 | `--max-dimension <px>` | Bound the longer side of the output. |
@@ -39,7 +39,7 @@ npx clayzo export animations/hero.json hero.mp4 --format mp4 --tier final
 npx clayzo export animations/badge.json badge.mov --format mov --alpha preserve
 npx clayzo export animations/sticker.json sticker.webp --format webp
 npx clayzo export animations/hero.json hero.webm --format webm --backend browser
-npx clayzo export animations/hero.json frames/ --format png-sequence --start 0 --end 480
+npx clayzo export animations/hero.json frames/ --format png-sequence --start 0 --end 479
 npx clayzo export animations/logo.json logo.svg --format svg
 ```
 
@@ -53,4 +53,6 @@ For videos longer than 20 seconds, Clayzo keeps completed 10-second segments in 
 clayzo export animations/hero.json hero.mp4 --format mp4 --tier final --resume
 ```
 
-Keep the same output path, document, linked assets and export settings so Clayzo can reuse the finished segments.
+Keep the same output path, document, linked assets and export settings so Clayzo can reuse the finished segments. Clayzo checks each segment's contents and tick range. It redraws missing or damaged segments.
+
+When you export a shorter PNG sequence into the same directory, Clayzo removes obsolete frames it can verify are unchanged. It leaves your edits and unrelated files alone.

@@ -1,6 +1,6 @@
 ---
 title: "WebGL player"
-description: "The lightweight player. No setup, nothing to serve, about 290 KB compressed."
+description: "Play interactive documents on the web and load extra features as needed."
 ---
 
 ```bash
@@ -14,7 +14,28 @@ const player = await createPlayer({ canvas, document, loop: true });
 player.play();
 ```
 
-The engine is embedded in the package. There is no WASM file to stage, no CDN, and no network request other than the document's own assets.
+Deploy all the JavaScript chunks from your build. A 2D document can start without loading 3D support. Text that needs shaping, including Arabic or Devanagari, or an explicit right-to-left direction can load an additional chunk. The choice depends on the text and direction. A font filename or an emoji in the project name won't trigger it.
+
+If that chunk can't load, check `onError` and your deployment. Playback may continue with incorrect letter forms. Verify the affected text in your production build.
+
+## Embed a bundle without React
+
+Import the element once in your application's JavaScript entry point.
+
+```ts
+import "@clayzo/webgl-player/element";
+```
+
+Use the [bundle and poster](/cli/package) in your page. Keep any `.3d/` directory next to the bundle. The element resolves the fallback paths for you.
+
+```html
+<clayzo-player src="/animations/hero.clayzo"
+  poster="/animations/hero.poster.webp" label="A cube folds into the logo">
+  <img src="/animations/hero.poster.webp" alt="Clayzo logo" />
+</clayzo-player>
+```
+
+For a small control with text, set `adaptive-resolution="false"` to draw at the displayed resolution from the first frame.
 
 ## Options
 
@@ -24,7 +45,7 @@ The engine is embedded in the package. There is no WASM file to stage, no CDN, a
 | --- | --- | --- |
 | `canvas` | `HTMLCanvasElement` | The canvas to draw into. Required. |
 | `document` | `AnimationDocument` | The document to play. Required. |
-| `loaders` | `PlayerAssetLoaders` | Image, font and audio loaders. By default assets are fetched by their `uri`. See [Fonts and assets](/authoring/fonts-and-assets). |
+| `loaders` | `PlayerAssetLoaders` | Loaders for images, fonts, sound, video, models, point sets and 3D fallback files. By default assets are fetched by their `uri`. See [Fonts and assets](/authoring/fonts-and-assets). |
 | `interactive` | `boolean` | Run the document's pointer bindings. Default on for documents that declare interaction. |
 | `interactionElement` | `HTMLElement` | Listen for pointer events on this element instead of the canvas. |
 | `loop` | `boolean` | Loop playback. |
@@ -35,7 +56,7 @@ The engine is embedded in the package. There is no WASM file to stage, no CDN, a
 | `pauseWhenOffscreen` | `boolean` | Stop drawing while the canvas is out of view. Default on. |
 | `releaseWhenOffscreen` | `boolean` | Free the player's GPU memory while the canvas is far out of view. Default on; needs `pauseWhenOffscreen`. See [Many players on one page](#many-players-on-one-page). |
 | `onFrame` | `(stats) => void` | Called after each frame the player draws, with its timings and draw counts. See [Frame timings](#frame-timings). |
-| `onError` | `(error) => void` | Called when a frame fails, an image fails to load, or the GPU context is lost and can't be replaced yet. The player keeps running and retries. |
+| `onError` | `(error) => void` | Report a failed frame, missing asset, unavailable text shaping or a lost GPU context. |
 
 The promise resolves once fonts are loaded and the first frame can draw. Images stream in and trigger a redraw as they land.
 
@@ -53,6 +74,28 @@ The promise resolves once fonts are loaded and the first frame can draw. Images 
 | `fire(name)` | Fire a trigger input |
 | `dispose()` | Release everything. Call it when the canvas leaves the page. |
 
+## Seek and replay
+
+For a non-looping animation, `playing` becomes `false` when the timeline ends. Seek back into the timeline to replay it. To inspect a still, pause explicitly before seeking.
+
+```ts
+player.pause();
+await player.seek(120);
+```
+
+For footage, wait for the seek before reading the canvas. A newer seek can supersede an older one. Handle errors for missing footage or 3D fallback files.
+
+## States
+
+Use `player.currentState` to read the active state. Pass `initialState`, `onStateChange` or `onComplete` when you create the player. Use state names from your document.
+
+```ts
+player.setState("done", { instant: true });
+player.setReducedMotion(true);
+```
+
+For a keyboard-accessible control, see [Build a reversible switch](/authoring/interactivity#build-a-reversible-switch).
+
 ## Fonts
 
 Register font files before creating players or checking coverage:
@@ -60,7 +103,9 @@ Register font files before creating players or checking coverage:
 ```ts
 import { registerFont } from "@clayzo/webgl-player";
 
-registerFont("manrope", await bytesFrom("/fonts/Manrope-ExtraBold.ttf"));
+const response = await fetch("/fonts/Manrope-ExtraBold.ttf");
+if (!response.ok) throw new Error("Missing Manrope");
+registerFont("manrope", new Uint8Array(await response.arrayBuffer()));
 ```
 
 The id matches the document's font asset id. Documents packaged as `.clayzo` carry their fonts and need none of this; see [Bundles](/exporting/bundles).

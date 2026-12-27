@@ -1,0 +1,74 @@
+---
+title: "isolate-person"
+description: "Separate people from a short shot and attach artwork to a face, offline on a Mac."
+---
+
+Use `isolate-person` when you want a title to pass behind a speaker or an illustration to follow their face. It uses Apple Vision locally on **macOS 12 or later with the Swift command line tools**. You can review, edit and export the resulting files on Windows and Linux.
+
+## Make a cutout
+
+Start with a local SDR MP4 or MOV and choose a directory that doesn't exist yet. For HDR footage, run [`import-video`](/authoring/video#ready-a-clip) first and use the file it reports.
+
+```bash
+clayzo isolate-person speaker.mov cut --quality accurate --fps 24
+clayzo render-frame cut/person.json sheet.png --samples 8
+clayzo review cut/person.json cut-review
+```
+
+| Option | What to choose |
+| --- | --- |
+| `--quality` | Required. Start with `fast` to check the shot. Try `balanced` or `accurate` in a new directory to refine edges. |
+| `--fps` | Shared output rate for the picture and mask. Choose `24` (default), `25`, `30`, `50` or `60`. |
+
+Trim the input to at most 10 seconds and 256 MiB. The output needs at least two frames. The long side is at most 1,280 pixels. If you reach the 360 million pixel analysis limit, shorten the shot or lower the frame rate.
+
+## Check the result
+
+| File | How to use it |
+| --- | --- |
+| `person.json` | Open the transparent cutout. When Clayzo finds a single face, add artwork as children of the `face` group to follow its centre. |
+| `plate.mp4` | Use this silent, upright video as the background for your effects. |
+| `mask.mp4` | Use this silent video as a luma matte. White covers **all** people in the shot. |
+| `track.json` | Inspect the face positions, confidence and mask coverage for each frame and tick. |
+
+Check fast turns, hands and hair at full resolution. A shot with no person can produce an empty cutout. The face group hides when a face is missing or ambiguous. It doesn't identify a particular person. Add [sound](/authoring/audio) separately.
+
+## Blend the edges
+
+For a person filmed against green, reduce spill and soften the outline. Save this file as `finish.mts` next to the `cut` directory. The script leaves the original document intact. Omit `despill` for a shot with no coloured spill.
+
+```ts
+import { readFileSync, writeFileSync } from "node:fs";
+import {
+  assertValidAnimationDocument, finishForeground, hex, withComputedRevision,
+  type AnimationDocument,
+} from "@clayzo/animation/authoring";
+
+const doc: AnimationDocument = JSON.parse(readFileSync("cut/person.json", "utf8"));
+const main = doc.compositions[doc.rootCompositionId];
+const edge = finishForeground("edge", main.nodes.person, {
+  feather: 0.75,
+  despill: { channel: "green", amount: 0.4 },
+  light: { color: hex("#FFD6AC"), angle: -45, width: 4, strength: 0.25 },
+});
+Object.assign(main.nodes, edge.nodes);
+main.rootNodeIds = main.rootNodeIds.map(id => id === "person" ? edge.rootId : id);
+const finished = withComputedRevision(doc);
+assertValidAnimationDocument(finished);
+writeFileSync("cut/finished.json", JSON.stringify(finished, null, 2));
+```
+
+```bash
+npx tsx finish.mts
+clayzo review cut/finished.json finished-review --frames 8
+```
+
+## Move the shot to another machine
+
+Copy the entire `cut` directory to keep editing, or package the document to play it elsewhere. Keep `track.json` separately if you need the measurements.
+
+```bash
+clayzo package cut/person.json speaker.clayzo --poster 0
+```
+
+On Windows or Linux you can also start with your own matching mask, or omit the mask for graphics that stay in front. See [Track graphics in footage](/authoring/visual-effects).

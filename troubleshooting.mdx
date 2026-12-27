@@ -5,13 +5,19 @@ description: "The problems people hit, and what they mean."
 
 <AccordionGroup>
   <Accordion title="Text is missing but everything else renders">
-    No font was found for that text run. Nothing substitutes and nothing warns in the frame. Embed the font as a `font` asset with a `uri` next to the document, and reference it with `fontAssetId`. In the browser, supply a `familyFontLoader` for family-name runs, or package the document as `.clayzo`. The CanvasKit player's `onPrewarm` reports `unresolvedFamilies`. See [Fonts and assets](/authoring/fonts-and-assets).
+    Check `fontAssetId` and the font file's relative `uri`. Run `clayzo review` and look for missing glyphs. Embed a font that covers the whole run. For a family name in the browser, provide a `familyFontLoader`. See [Fonts and assets](/authoring/fonts-and-assets).
   </Accordion>
   <Accordion title="The export has a black (or transparent) background">
     Frames are transparent wherever nothing is drawn, and `canvas.backgroundColor` is metadata. Draw a full-canvas `rect` as the first root node.
   </Accordion>
   <Accordion title="Export is slow">
-    Cost is per layer, not per second: opacity below 1, isolated groups, shadows and every effect add an offscreen pass per frame, and glass, refraction and custom shaders are evaluated per pixel. Exports render on the GPU only when Chrome, Edge, Brave or Chromium is installed; without one, install one or export from `clayzo preview`. In the document, animate `style.fill.opacity` instead of node `opacity` on solid shapes.
+    Try `--backend auto` and compare a short range at the delivery size. For 3D, check that native GPU support or a compatible browser is available. Reduce expensive full-screen effects or the preview resolution. See [Export speed](/exporting/media#speed).
+  </Accordion>
+  <Accordion title="3D disappears on some browsers">
+    Check that the generated `.3d/` folder is next to the bundle on your server. Test its URLs in a browser without WebGPU. Keep essential controls in 2D so they still respond during fallback playback. See [Bundles](/exporting/bundles).
+  </Accordion>
+  <Accordion title="I can't run isolate-person on Windows or Linux">
+    [Person isolation](/cli/isolate-person) requires Apple Vision. Use a matching luma matte from your editor or copy the generated directory from a Mac. [Point tracking and compositing](/authoring/visual-effects) work on all three platforms.
   </Accordion>
   <Accordion title="Something doesn't draw in the WebGL player but does in the preview">
     The document uses a construct the WebGL player doesn't cover: a nested clip, or a shader calling a colour-space intrinsic. Run `checkCoverage` and read `reasons`. Change the document, or ship the CanvasKit player for it. See [Choosing a renderer](/playback/choosing-a-renderer).
@@ -43,10 +49,10 @@ description: "The problems people hit, and what they mean."
     A previous preview is still running. It prints its process id on startup; stop it with `kill <pid>`. Previews also stop themselves after ten minutes with no browser attached.
   </Accordion>
   <Accordion title="The React player rebuilds on every render">
-    `options` or a callback changes identity each render, which recreates the player. Build `options` with `useMemo` and keep callbacks stable. See [React and Next.js](/playback/react).
+    Keep the document stable between renders. Check for a changing React `key` or creation options such as `resolution`. Equivalent inline options are fine. See [React and Next.js](/playback/react).
   </Accordion>
   <Accordion title="A keyframe never seems to land on a frame">
-    Ticks are the time base, and frames are a multiple of them. At 240 ticks per second and 30 fps a frame is 8 ticks; at 60 fps it's 4. Snap keyframes to that grid.
+    At 240 ticks per second, a frame spans 8 ticks at 30 fps or 4 at 60 fps. At rates such as 25 fps the interval is fractional. Round each absolute frame time to the nearest tick. Leave `--step` unset on export to preserve the frame rate.
   </Accordion>
 </AccordionGroup>
 

@@ -3,32 +3,41 @@ title: "React and Next.js"
 description: "The ClayzoPlayer component and the useClayzoPlayer hook, from either player package."
 ---
 
-Both players ship a React entry point with the same component:
+Both players provide a React component. Pass the document once you have it. A poster can fill the space while the animation loads.
 
 ```tsx
-import { ClayzoPlayer } from "@clayzo/webgl-player/react";
-// or: import { ClayzoPlayer } from "@clayzo/canvaskit-player/react";
-import hero from "./animations/hero.json";
+"use client";
 
-export function Hero() {
-  return <ClayzoPlayer document={hero} options={{ loop: true }} className="hero-canvas" />;
+import { ClayzoPlayer } from "@clayzo/webgl-player/react";
+import type { AnimationDocument } from "@clayzo/webgl-player";
+
+export function Hero({ document }: { document: AnimationDocument | null }) {
+  return <ClayzoPlayer
+    document={document}
+    poster="/animations/hero.poster.webp"
+    posterTick={120}
+    label="A cube folds into the logo"
+    options={{ loop: true }}
+  />;
 }
 ```
 
-`ClayzoPlayer` renders a `<canvas>`, creates the player when it mounts, and disposes it when it unmounts. Any canvas attribute passes through.
+To use CanvasKit, import the component from `@clayzo/canvaskit-player/react`. Create the matching poster with [`clayzo package --poster 120`](/cli/package).
 
 ## Props
 
 | Prop | Description |
 | --- | --- |
-| `document` | The `AnimationDocument` to play. Required. |
+| `document` | The `AnimationDocument` to play or `null` while it loads. |
+| `poster`, `posterTick` | Show an image URL or a React element, then start the player at the matching tick. |
+| `label`, `decorative` | Give the animation an accessible name or hide decorative content from screen readers. |
+| `autoplay` | Set to `false` to wait for explicit playback. |
+| `fallback` | Show alternative content if the player can't start. |
 | `options` | Everything `createPlayer` accepts except `canvas` and `document`. |
 | `onReady` | Called with the `PlayerHandle` once the first frame can draw. Keep the handle to call `setInput`, `fire`, `seek` and so on. |
 | `onPlayerError` | Called if creation or a frame fails. From `@clayzo/webgl-player/react`, every player failure comes here, and nothing is thrown into React. One broken animation can't unmount your page, so render a fallback from this callback if you want one. |
 
-<Warning>
-  The player is recreated when `document` or `options` change identity. Build `options` once with `useMemo`, and keep callbacks behind refs or in `useCallback`, so a re-render doesn't tear down and rebuild the renderer.
-</Warning>
+Keep the document stable between renders. Changing a creation option such as `resolution` can restart the player. Equivalent inline options are fine. You can change `muted` or update callbacks while it plays.
 
 ## Driving inputs
 
@@ -45,7 +54,7 @@ export function Progress({ value, document }: { value: number; document: Animati
     player.current?.setInput("progress", value);
   }, [value]);
 
-  return <ClayzoPlayer document={document} options={options} onReady={(handle) => { player.current = handle; }} />;
+  return <ClayzoPlayer document={document} options={options} onReady={(handle) => { player.current = handle; handle.setInput("progress", value); }} />;
 }
 ```
 
@@ -55,57 +64,56 @@ export function Progress({ value, document }: { value: number; document: Animati
 
 ## Loading a bundle
 
+Pass all the bundle loaders so the player can find video, models and point sets. Resolve external [3D fallback videos](/exporting/bundles#3d-scenes) relative to the bundle URL.
+
 ```tsx
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { readClayzoBundle } from "@clayzo/animation/bundle";
 import { ClayzoPlayer } from "@clayzo/webgl-player/react";
 
-type Bundle = Awaited<ReturnType<typeof readClayzoBundle>>;
+async function loadHero(signal: AbortSignal) {
+  const response = await fetch("/animations/hero.clayzo", { signal });
+  if (!response.ok) throw new Error("Missing animation");
+  const bundle = await readClayzoBundle(new Uint8Array(await response.arrayBuffer()));
+  const loaders = {
+    ...bundle,
+    scene3dFallbackLoader: async ({ uri }: { uri: string }) => {
+      const file = await fetch(new URL(uri, response.url), { signal });
+      if (!file.ok) throw new Error("Missing 3D fallback " + uri);
+      return new Uint8Array(await file.arrayBuffer());
+    },
+  };
+  return { document: bundle.document, loaders };
+}
 
 export function Hero() {
-  const [bundle, setBundle] = useState<Bundle | null>(null);
+  const [hero, setHero] = useState<Awaited<ReturnType<typeof loadHero>> | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch("/animations/hero.clayzo")
-      .then((response) => response.arrayBuffer())
-      .then((buffer) => readClayzoBundle(new Uint8Array(buffer)))
-      .then((loaded) => { if (!cancelled) setBundle(loaded); });
-    return () => { cancelled = true; };
+    const controller = new AbortController();
+    loadHero(controller.signal)
+      .then((result) => { if (!controller.signal.aborted) setHero(result); })
+      .catch((error) => { if (!controller.signal.aborted) console.error(error); });
+    return () => controller.abort();
   }, []);
 
-  const options = useMemo(
-    () => bundle && {
-      loop: true,
-      loaders: {
-        imageAssetLoader: bundle.imageAssetLoader,
-        fontAssetLoader: bundle.fontAssetLoader,
-        familyFontLoader: bundle.familyFontLoader,
-        audioAssetLoader: bundle.audioAssetLoader,
-        videoAssetLoader: bundle.videoAssetLoader,
-      },
-    },
-    [bundle],
-  );
-
-  if (!bundle || !options) return <div className="hero-placeholder" />;
-  return <ClayzoPlayer document={bundle.document} options={options} />;
+  return <ClayzoPlayer
+    document={hero?.document ?? null}
+    options={{ loaders: hero?.loaders, loop: true }}
+    poster="/animations/hero.poster.webp"
+    posterTick={120}
+    label="A cube folds into the logo"
+    onPlayerError={console.error}
+  />;
 }
 ```
 
 ## Next.js
 
-The component must be a client component (`"use client"`). Nothing else is needed for either player: the WebGL player has nothing to serve, and the CanvasKit player loads Skia at runtime rather than through the bundler. Importing a `.json` document directly works with the default configuration.
+Use `"use client"` at the top of the module that renders the player. Put the bundle, poster and any fallback folder in `public/animations/` for the URLs above. Include lazy-loaded player chunks in your deployment.
 
 ## Reduced motion
 
-Reduced motion is about autoplay, not about refusing to respond. A reasonable reading is to leave the timeline paused and let the pointer bindings keep running:
-
-```tsx
-const reduce = useMediaQuery("(prefers-reduced-motion: reduce)");
-const options = useMemo(() => ({ interactive: true, loop: !reduce }), [reduce]);
-
-<ClayzoPlayer document={hero} options={options} onReady={(p) => (reduce ? p.pause() : p.play())} />
-```
+By default, `reducedMotion="still"` holds the poster tick when the visitor requests reduced motion. Use `reducedMotion="pause"` to stop where the animation is. Use `"ignore"` only if you handle the preference yourself. Test keyboard input and state changes with reduced motion enabled.

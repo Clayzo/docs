@@ -4,13 +4,15 @@ description: "Render one frame, a labelled sheet of frames, or the loop seam."
 ---
 
 ```text
-clayzo render-frame <document.json> [output.png] [options]
+clayzo render-frame <document.json|.clayzo> <output.png> [options]
 ```
 
 | Option | Description |
 | --- | --- |
-| `--tick <n>` | Render the frame at this tick. Default 0. |
-| `--samples <n>` | Spread `n` ticks evenly across the document into one labelled sheet. |
+| `--tick <n>` | Render the frame at this tick. Use 0 (default) through `durationTicks - 1`. |
+| `--samples <n>` | Show `n` frames on a labelled sheet. |
+| `--start <tick> --end <tick>` | With `--samples`, focus on part of the timeline. |
+| `--backend <auto\|cpu\|gpu\|native>` | Leave on `auto` unless you need to check a particular backend. |
 | `--seam` | Render the last displayed frame beside the first and report their difference. |
 | `--max-dimension <px>` | Bound the longer side of the render. |
 | `--full-resolution` | Render at the document's size. Conflicts with `--max-dimension`. |
@@ -37,4 +39,8 @@ npx clayzo render-frame animations/loop.json seam.png --seam
 
 ## Output
 
-JSON on stdout with the output path, the ticks rendered, the dimensions and a diagnostics count. Sampled ticks from `--samples` are spread evenly and not snapped to frames; use `--tick` for an exact frame. Parallel calls are cheap.
+JSON on stdout with the output path, the ticks rendered, the dimensions and a diagnostics count. Use `--tick` for an exact tick. To inspect a transition, narrow the selection.
+
+```bash
+clayzo render-frame hero.clayzo transition.png --samples 6 --start 120 --end 240
+```

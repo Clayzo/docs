@@ -60,7 +60,33 @@ player.fire("celebrate");         // a trigger input
 
 Interaction is on by default for any document that declares it. Pass `interactive: false` to play the timeline alone, which is what a thumbnail wants. Pointer positions are mapped from the canvas's CSS box, so rendering at a lower resolution never moves a hit area. By default the canvas receives pointer events; pass `interactionElement` to listen on a larger wrapper instead.
 
-A settled document with a still pointer costs nothing. Springs and damping integrate at a fixed rate, so a gesture feels the same on a 60 Hz and a 120 Hz display.
+## Build a reversible switch
+
+A switch should reverse when you activate it halfway through a transition. Use `toggleTimeline` to create the off pose, the motion in each direction and the on pose.
+
+```ts
+import { toggleTimeline, withReversibleToggle } from "@clayzo/animation/authoring";
+
+const timeline = toggleTimeline({ durationTicks: 60, frameTicks: 4 });
+const position = timeline.tween("thumb.position",
+  { x: 18, y: 18, z: 0 }, { x: 46, y: 18, z: 0 });
+```
+
+Use `position` for the thumb's position. Set `markers: timeline.markers` on your document. Use `timeline.durationTicks` for the document, root composition and nodes' `outTick`. Call `withReversibleToggle(document)` on that document before you package it. This creates a state machine for one switch.
+
+Put the canvas inside a labelled `<button type="button" id="sound">`. Connect it once the player is ready.
+
+```ts
+import { connectToggle } from "@clayzo/webgl-player/toggle";
+
+const button = document.querySelector<HTMLButtonElement>("#sound")!;
+const connection = connectToggle(button, player, {
+  checked: false,
+  onChange: (checked) => player.setMuted(!checked),
+});
+```
+
+For CanvasKit, import from `@clayzo/canvaskit-player/toggle`. The connection handles switch semantics, keyboard activation and reduced motion. Call `connection.disconnect()` when you remove the button. Test a second click during each transition.
 
 ## Checking it
 
@@ -70,7 +96,7 @@ A frame sheet can't show a binding, because nothing is pointing at it. Use the p
 npx clayzo preview animations/hero.json
 ```
 
-Move the cursor deliberately through rest, approach, each hit area, press and leave. The states to catch are a hover pose indistinguishable from rest, and a binding wired to something nothing draws.
+Test state changes and host inputs in your actual player. Move the cursor deliberately through rest, approach, each hit area, press and leave. The states to catch are a hover pose indistinguishable from rest, and a binding wired to something nothing draws.
 
 ## Exports ignore bindings
 

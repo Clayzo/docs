@@ -1,0 +1,132 @@
+---
+title: "Track graphics in footage"
+description: "Follow a moving point, hide part of a ring behind your subject and check the result."
+---
+
+A **plate** is the source video. A **matte** is a second video that marks the subject in white against black. Use the same track for both halves of a ring. The matte hides the far half wherever the subject passes in front of it.
+
+## Prepare the shot
+
+- **On a Mac**, [isolate a person](/cli/isolate-person) to create `plate.mp4` and `mask.mp4`. Run the script below from the directory containing both files.
+- **On any platform**, use your own [prepared clip](/authoring/video#ready-a-clip) and matching luma matte. Match their dimensions, frame rate, length and first frame. For a label that always stays in front, you can skip the mask.
+
+Start with a short shot. Find a small, distinctive detail on the subject in frame zero, such as a badge. Measure its centre in source pixels from the top left. Replace `215` and `179` below with those coordinates.
+
+## Track and draw the ring
+
+Save this as `track.mts` in a [Clayzo project](/cli/init). The script writes ordinary keyframes into the document. You can change the artwork later without editing the footage.
+
+```ts
+import { readFileSync, writeFileSync } from "node:fs";
+import {
+  ANIMATION_DOCUMENT_VERSION, assertValidAnimationDocument, base, constant,
+  hex, stroke, video, videoAsset, withComputedRevision, type SceneNode,
+} from "@clayzo/animation/authoring";
+import { bakeTrack, composePlate, trackPlate } from "@clayzo/animation/plate";
+
+const clip = (id: string) => videoAsset(id, id + ".mp4", readFileSync(id + ".mp4"));
+const asset = clip("plate");
+const { width, height, frameRate } = asset;
+const durationTicks = asset.durationTicks!;
+const plate = video("plate", { asset, x: width / 2, y: height / 2, outTick: durationTicks });
+
+const track = await trackPlate(asset, [
+  { id: "badge", anchors: { frame: 0, x: 215, y: 179 } },
+]);
+writeFileSync("badge-track.json", JSON.stringify(track));
+for (const point of track.points) console.log(point.id, point.gaps, point.minConfidence);
+
+const follow = bakeTrack(track, "badge", { plate, asset, lost: "hide" });
+const half = (id: string, from: number): SceneNode => ({
+  ...base(id, { outTick: durationTicks, scale: { x: 1, y: 0.25 }, rotation: -9 }),
+  type: "arc", radius: constant(112), clockwise: true,
+  startAngle: constant(from), endAngle: constant(from + 180),
+  style: { stroke: stroke(hex("#FFF4D6"), 7, { cap: "butt" }) },
+});
+const shot = composePlate("ring", {
+  plate, asset, matte: { asset: clip("mask") },
+  layers: [
+    { id: "back", nodes: [half("far", 180)], follow, depth: "behind" },
+    { id: "front", nodes: [half("near", 0)], follow, depth: "front" },
+  ],
+});
+
+const document = withComputedRevision({
+  version: ANIMATION_DOCUMENT_VERSION, id: "ring-shot", name: "Tracked ring",
+  canvas: { width, height, pixelAspectRatio: 1, backgroundColor: hex("#000000") },
+  timing: { ticksPerSecond: 240, frameRate, durationTicks, displayStartTick: 0 },
+  assets: shot.assets, rootCompositionId: "main", components: {},
+  compositions: { main: {
+    id: "main", name: "Main", width, height, durationTicks,
+    nodes: shot.nodes, rootNodeIds: [...shot.rootNodeIds],
+  } },
+  markers: [], design: { tokens: { looping: false } },
+  capabilities: { required: [], optional: [], unsupportedPolicy: "warn" },
+});
+assertValidAnimationDocument(document);
+writeFileSync("shot.json", JSON.stringify(document, null, 2));
+```
+
+For a front-only overlay, remove `matte: { asset: clip("mask") }` and the `back` layer. Replace the near arc with your artwork, centred around `(0, 0)`.
+
+```bash
+npx tsx track.mts
+clayzo render-frame shot.json check.png --samples 8
+clayzo review shot.json review
+clayzo export shot.json shot.mp4 --format mp4
+```
+
+## Correct a drifting track
+
+Read the gaps and confidence in `badge-track.json`. Check the frames before and after each gap. If the track jumps to a different feature, measure the original detail again and replace the first `const track = …` call with the following. Pick a frame that exists in your clip and update its coordinates.
+
+```ts
+const anchors = [{ frame: 0, x: 215, y: 179 }, { frame: 60, x: 345, y: 150 }];
+const track = await trackPlate(asset, [{ id: "badge", anchors }]);
+```
+
+- `bakeTrack` stops at a lost point by default. The example hides the artwork during gaps. Use `lost: "hold"` to keep the last position, or `lost: "interpolate", maxGap: 8` for short, even motion between two known positions.
+- Use **frame numbers** for anchors and **document ticks** for depth changes. Set `depth: [[0, "behind"], [240, "front"]]` to bring a layer forward after one second at 240 ticks per second. Switch when the artwork clears the silhouette.
+- Keep the plate's transform and speed constant. Animate a parent group to move the whole shot. For a longer clip, limit tracking with `fromFrame` (inclusive) and `toFrame` (exclusive).
+
+Run `npx tsx track.mts` again. If the review flags a jump or shake, compare the ring with the original detail frame by frame. For a gap around frames 53–56 at 24 fps and 240 ticks per second, inspect ticks 520–570.
+
+```bash
+clayzo render-frame shot.json gap.png --samples 6 --start 520 --end 570
+```
+
+## Match the shot
+
+One point follows position only. To place a [3D object](/authoring/3d-scenes) in a moving shot, use `solveMatchmove` with the camera's vertical field of view and measured landmarks. Use `matchmoveScreen` for the four corners of a rectangular surface. Check a point you left out of the solve to catch drift.
+
+Here a 3.2 by 1.8 metre screen moves 60 pixels to the right over one second. Replace the measurements with your own. Follow the same physical corners in top-left, top-right, bottom-right, bottom-left order, even if the camera rolls.
+
+```ts
+import { matchmoveScreen, scene3d, solveMatchmove } from "@clayzo/animation/authoring";
+
+const board = matchmoveScreen("board", {
+  widthMeters: 3.2, heightMeters: 1.8, material: { color: "#164356" },
+});
+const { camera, samples } = solveMatchmove("take", {
+  width: 1920, height: 1080, fovYDegrees: 90, maxErrorPx: 2,
+  frames: [
+    { tick: 0, points: board.points([{ x: 672, y: 378 }, { x: 1248, y: 378 },
+      { x: 1248, y: 702 }, { x: 672, y: 702 }]) },
+    { tick: 240, points: board.points([{ x: 732, y: 378 }, { x: 1308, y: 378 },
+      { x: 1308, y: 702 }, { x: 732, y: 702 }]) },
+  ],
+});
+const overlay = scene3d("overlay", {
+  width: 1920, height: 1080, x: 960, y: 540, outTick: 241, camera, objects: [board.object],
+});
+console.table(samples.map(({ tick, rmsPx, maxErrorPx }) => ({ tick, rmsPx, maxErrorPx })));
+```
+
+Add `overlay` above your footage. Check the maximum error at each tick. If a measurement fails, recheck the corner order and lens settings. For a scene without a rectangular screen, supply at least six measured landmarks at different depths. Start a new solve after each cut.
+
+To blend a cutout into a different background, [soften its edges and add light wrap](/cli/isolate-person#blend-the-edges).
+
+```bash
+clayzo capabilities vfx
+clayzo capabilities scene3d
+```
